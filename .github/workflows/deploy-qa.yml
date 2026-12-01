@@ -92,7 +92,15 @@ jobs:
 
       - name: Deploy application
         uses: appleboy/ssh-action@v1.0.3
+        env:
+          GHL_IMPORT_ENABLED: ${{ vars.GHL_IMPORT_ENABLED_QA }}
+          GHL_IMPORT_TOKEN: ${{ secrets.GHL_IMPORT_TOKEN_QA }}
+          GHL_IMPORT_LOCATION_ID: ${{ vars.GHL_IMPORT_LOCATION_ID_QA }}
+          GHL_IMPORT_STAGE_MAP: ${{ vars.GHL_IMPORT_STAGE_MAP_QA }}
+          GHL_IMPORT_OWNER_MAP: ${{ secrets.GHL_IMPORT_OWNER_MAP_QA }}
+          GHL_IMPORT_LEGACY_CONTACT_MAP: ${{ secrets.GHL_IMPORT_LEGACY_CONTACT_MAP_QA }}
         with:
+          envs: GHL_IMPORT_ENABLED,GHL_IMPORT_TOKEN,GHL_IMPORT_LOCATION_ID,GHL_IMPORT_STAGE_MAP,GHL_IMPORT_OWNER_MAP,GHL_IMPORT_LEGACY_CONTACT_MAP
           host: ${{ secrets.QA_DROPLET_IP }}
           username: root
           key: ${{ secrets.SSH_PRIVATE_KEY }}
@@ -114,6 +122,8 @@ jobs:
             print(urllib.parse.quote(os.environ["PASSWORD"], safe=''))
             PYCODE
             )
+            previous_umask=$(umask)
+            umask 077
             cat > /opt/financieramente/.env << 'ENVEOF'
             NODE_ENV=production
             APP_ENV=qa
@@ -147,7 +157,33 @@ jobs:
             ENVEOF
             sed -i "s#__ENCODED_PASSWORD__#${ENCODED_PASSWORD}#g" /opt/financieramente/.env
 
+            chmod 600 /opt/financieramente/.env
+            python3 - <<'PYCODE'
+            import json
+            import os
+
+            enabled = os.environ.get("GHL_IMPORT_ENABLED") == "true"
+            with open("/opt/financieramente/.env", "a", encoding="utf-8") as env_file:
+                env_file.write(f"GHL_IMPORT_ENABLED={'true' if enabled else 'false'}\n")
+                if enabled:
+                    for name in (
+                        "GHL_IMPORT_TOKEN", "GHL_IMPORT_LOCATION_ID", "GHL_IMPORT_STAGE_MAP",
+                        "GHL_IMPORT_OWNER_MAP", "GHL_IMPORT_LEGACY_CONTACT_MAP",
+                    ):
+                        value = os.environ.get(name, "").strip()
+                        if name.endswith("_MAP") and value:
+                            try:
+                                value = json.dumps(json.loads(value), separators=(",", ":"))
+                            except ValueError:
+                                # Preserve invalid JSON so the CRM can report the configuration error.
+                                pass
+                        value = value.replace("'", "\\'").replace("\r", "").replace("\n", "")
+                        env_file.write(f"{name}='{value}'\n")
+            PYCODE
+            unset GHL_IMPORT_ENABLED GHL_IMPORT_TOKEN GHL_IMPORT_LOCATION_ID GHL_IMPORT_STAGE_MAP GHL_IMPORT_OWNER_MAP GHL_IMPORT_LEGACY_CONTACT_MAP
             cp /opt/financieramente/.env /opt/financieramente/docker/.env
+            chmod 600 /opt/financieramente/docker/.env
+            umask "$previous_umask"
 
             cd /opt/financieramente
 

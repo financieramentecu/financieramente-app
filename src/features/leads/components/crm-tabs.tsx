@@ -23,7 +23,7 @@ import { CrmHierarchyShell } from '@/features/leads/components/crm-hierarchy-she
 import type { ActivityFocus } from '@/features/leads/agenda/agenda.types'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/features/shared/ui/tabs'
 
-export function CrmTabs() {
+export function CrmTabs({ ghlImportEnabled = false }: { ghlImportEnabled?: boolean }) {
 	const searchParams = useSearchParams()
 	const { data: session } = useSession()
 	const tabs = resolveCrmTabs((flag: FeatureFlag) => isFlagEnabled(flag))
@@ -68,7 +68,7 @@ export function CrmTabs() {
 					{visitedTabs.includes('pipeline') && (
 						<LeadsBoard
 							canMove={canManage}
-							canImportGhl={session?.user?.role === UserRole.ADMIN}
+							canImportGhl={ghlImportEnabled && session?.user?.role === UserRole.ADMIN}
 							onGhlImported={() => setGhlRevision((value) => value + 1)}
 						/>
 					)}

@@ -69,6 +69,7 @@ services:
       DO_SPACES_PREFIX: ${DO_SPACES_PREFIX:-prod}
       CRON_SECRET: ${CRON_SECRET}
       LEADS_CRM_SYNC_API_KEY: ${LEADS_CRM_SYNC_API_KEY}
+      GHL_IMPORT_ENABLED: "false"
       # Prisma pool (not secret). Default pool is 5 on 2 vCPU; Postgres allows 200.
       PRISMA_CONNECTION_LIMIT: ${PRISMA_CONNECTION_LIMIT:-15}
       PRISMA_POOL_TIMEOUT: ${PRISMA_POOL_TIMEOUT:-20}

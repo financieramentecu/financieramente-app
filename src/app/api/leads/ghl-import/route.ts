@@ -11,6 +11,7 @@ import {
 import {
 	ghlCursorSchema,
 	GhlSourceError,
+	isGhlImportEnabled,
 } from '@/features/leads/ghl/ghl-source'
 
 const importPageSchema = z
@@ -37,6 +38,12 @@ export async function POST(
 		return NextResponse.json(
 			{ data: null, error: 'No autorizado' },
 			{ status: 401 }
+		)
+	}
+	if (!isGhlImportEnabled()) {
+		return NextResponse.json(
+			{ data: null, error: 'La importación de GHL está deshabilitada' },
+			{ status: 503 }
 		)
 	}
 	const parsed = importPageSchema.safeParse(

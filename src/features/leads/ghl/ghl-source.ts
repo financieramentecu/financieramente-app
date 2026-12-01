@@ -79,6 +79,10 @@ function parseMapping(value: string | undefined) {
 	}
 }
 
+export function isGhlImportEnabled(): boolean {
+	return process.env.GHL_IMPORT_ENABLED === 'true'
+}
+
 export function getGhlImportConfig() {
 	const token = process.env.GHL_IMPORT_TOKEN?.trim()
 	const locationId = id.safeParse(process.env.GHL_IMPORT_LOCATION_ID)

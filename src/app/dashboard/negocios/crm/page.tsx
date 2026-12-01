@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { auth } from '@/auth'
 import { DashboardLayout } from '@/features/shared/layout/DashboardLayout'
 import { CrmTabs } from '@/features/leads/components/crm-tabs'
+import { isGhlImportEnabled } from '@/features/leads/ghl/ghl-source'
 import { isFeatureEnabledServer } from '@/features/shared/lib/flagsmith-server'
 import { getRolePermissions } from '@/features/auth/lib/permissions'
 import { UserRole } from '@/features/auth/lib/roles'
@@ -36,7 +37,7 @@ export default async function CrmPage() {
 		<DashboardLayout currentPage="CRM" breadcrumbs={[]}>
 			<div className="space-y-6">
 				<Suspense fallback={null}>
-					<CrmTabs />
+					<CrmTabs ghlImportEnabled={isGhlImportEnabled()} />
 				</Suspense>
 			</div>
 		</DashboardLayout>

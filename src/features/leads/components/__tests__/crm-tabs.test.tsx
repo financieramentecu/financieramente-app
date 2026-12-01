@@ -1,15 +1,16 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import { useSearchParams } from 'next/navigation'
+import { useSession } from 'next-auth/react'
 import { isFlagEnabled } from '@/features/shared/lib/feature-flag'
 import { CrmTabs } from '@/features/leads/components/crm-tabs'
 import { useLeadDetailSheet } from '@/features/leads/hooks/use-lead-detail-sheet'
 
 vi.mock('next/navigation', () => ({ useSearchParams: vi.fn() }))
 vi.mock('@/features/shared/lib/feature-flag', () => ({ isFlagEnabled: vi.fn() }))
-vi.mock('next-auth/react', () => ({ useSession: () => ({ data: { user: { role: 'AGENTE' } } }) }))
+vi.mock('next-auth/react', () => ({ useSession: vi.fn() }))
 vi.mock('@/features/leads/components/leads-board', () => ({
-	LeadsBoard: () => <div data-testid="leads-board" />,
+	LeadsBoard: ({ canImportGhl }: { canImportGhl: boolean }) => <div data-testid="leads-board" data-ghl-import={String(canImportGhl)} />,
 }))
 vi.mock('@/features/leads/agenda/activities-agenda', () => ({
 	ActivitiesAgenda: () => <div data-testid="activities-agenda" />,
@@ -29,17 +30,18 @@ vi.mock('@/features/leads/hooks/use-lead-detail-sheet', () => ({ useLeadDetailSh
 
 const openLead = vi.fn()
 
-function setup(params: string, tasksEnabled: boolean, extraFlags: string[] = []) {
+function setup(params: string, tasksEnabled: boolean, extraFlags: string[] = [], ghlImportEnabled = false) {
 	vi.mocked(useSearchParams).mockReturnValue(new URLSearchParams(params) as never)
 	const flags: Record<string, { enabled: boolean; value: null }> = { crm_tasks: { enabled: tasksEnabled, value: null } }
 	for (const flag of extraFlags) flags[flag] = { enabled: true, value: null }
 	vi.mocked(isFlagEnabled).mockImplementation((flag) => flags[flag]?.enabled ?? false)
-	render(<CrmTabs />)
+	render(<CrmTabs ghlImportEnabled={ghlImportEnabled} />)
 }
 
 describe('CrmTabs', () => {
 	beforeEach(() => {
 		vi.clearAllMocks()
+		vi.mocked(useSession).mockReturnValue({ data: { user: { role: 'AGENTE' } } } as never)
 		vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
 		vi.mocked(useLeadDetailSheet).mockReturnValue({
 			lead: null,
@@ -56,6 +58,16 @@ describe('CrmTabs', () => {
 		setup('', true)
 		expect(screen.getByRole('tab', { name: /Pipeline/ })).toHaveAttribute('aria-selected', 'true')
 		expect(screen.getByTestId('leads-board')).toBeInTheDocument()
+	})
+
+	it.each([
+		['ADMIN', false, false],
+		['AGENTE', true, false],
+		['ADMIN', true, true],
+	])('shows GHL import for role %s with server flag %s only when authorized', (role, enabled, visible) => {
+		vi.mocked(useSession).mockReturnValue({ data: { user: { role } } } as never)
+		setup('', true, [], enabled)
+		expect(screen.getByTestId('leads-board')).toHaveAttribute('data-ghl-import', String(visible))
 	})
 
 	it.each(['Leads', 'Reportes'])('renders the %s tab disabled as coming soon', (label) => {

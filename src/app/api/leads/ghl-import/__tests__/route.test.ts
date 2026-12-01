@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { requireRole } from '@/lib/auth/require-role'
 import { UserRole } from '@/features/auth/lib/roles'
 import { importGhlPage } from '@/features/leads/ghl/ghl-import.service'
@@ -21,7 +21,10 @@ function request(body: unknown) {
 describe('POST /api/leads/ghl-import', () => {
 	beforeEach(() => {
 		vi.resetAllMocks()
+		vi.stubEnv('GHL_IMPORT_ENABLED', 'true')
 	})
+
+	afterEach(() => vi.unstubAllEnvs())
 
 	it('requires an administrator before contacting GHL', async () => {
 		vi.mocked(requireRole).mockResolvedValue({
@@ -33,6 +36,20 @@ describe('POST /api/leads/ghl-import', () => {
 		expect(requireRole).toHaveBeenCalledWith([UserRole.ADMIN])
 		expect(importGhlPage).not.toHaveBeenCalled()
 	})
+
+	it.each([undefined, 'false', 'TRUE', ' true '])(
+		'blocks the import when GHL_IMPORT_ENABLED is %s',
+		async (enabled) => {
+			vi.stubEnv('GHL_IMPORT_ENABLED', enabled)
+			vi.mocked(requireRole).mockResolvedValue({
+				ok: true,
+				session: { user: { email: 'admin@example.test' }, expires: '' },
+			})
+			const response = await POST(request({ mode: 'import' }))
+			expect(response.status).toBe(503)
+			expect(importGhlPage).not.toHaveBeenCalled()
+		}
+	)
 
 	it('rejects user-supplied destination and passes only the typed pagination cursor', async () => {
 		vi.mocked(requireRole).mockResolvedValue({
