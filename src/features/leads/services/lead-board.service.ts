@@ -327,6 +327,7 @@ export async function getLeadDetail(
 		firstReferrerName: first?.referrerName ?? null,
 		idLead: lead.idLead,
 		externalCrmId: lead.externalCrmId,
+		importedFromGhl: Boolean(lead.ghlOpportunityId),
 		capture: lead.capture ?? null,
 		referrerName: lead.referrerName ?? null,
 		personKey: Math.min(...group),

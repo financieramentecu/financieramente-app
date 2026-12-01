@@ -76,6 +76,7 @@ export interface LeadCard extends LeadPersonFields {
 export interface LeadDetail extends LeadPersonFields {
 	idLead: number
 	externalCrmId: string | null
+	importedFromGhl?: boolean
 	name: string | null
 	lastName: string | null
 	email: string | null

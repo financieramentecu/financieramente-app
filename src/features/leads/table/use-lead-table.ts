@@ -24,7 +24,7 @@ function initialQuery(params: URLSearchParams): LeadTableQuery {
  * Lead table state: the query lives in the URL (shareable, back button),
  * results in an `AsyncState`. Any filter change goes back to page 1.
  */
-export function useLeadTable() {
+export function useLeadTable(refreshKey = 0) {
 	const router = useRouter()
 	const pathname = usePathname()
 	const searchParams = useSearchParams()
@@ -41,7 +41,7 @@ export function useLeadTable() {
 		return () => {
 			cancelled = true
 		}
-	}, [query, reloadKey])
+	}, [query, reloadKey, refreshKey])
 
 	function commit(next: LeadTableQuery) {
 		setQueryState(next)

@@ -34,6 +34,7 @@ import {
 	CRM_HIERARCHY_EMPTY_MESSAGE,
 	useCrmHierarchyFilter,
 } from '@/features/leads/components/crm-hierarchy-shell'
+import { GhlImportButton } from '@/features/leads/ghl/ghl-import-button'
 import { Button } from '@/features/shared/ui/button'
 import { cn } from '@/lib/utils'
 import { useFeatureFlag } from '@/features/shared/hooks/use-feature-flag'
@@ -50,7 +51,15 @@ const kanbanCollision: CollisionDetection = (args) => {
  * Leads Kanban. Cards move between columns with drag and drop; the stage
  * change is stored as a manual action of the signed-in user.
  */
-export function LeadsBoard({ canMove = true }: { canMove?: boolean }) {
+export function LeadsBoard({
+	canMove = true,
+	canImportGhl = false,
+	onGhlImported,
+}: {
+	canMove?: boolean
+	canImportGhl?: boolean
+	onGhlImported?: () => void
+}) {
 	const { enabled: reportsEnabled } = useFeatureFlag('crm_reports')
 	const hierarchy = useCrmHierarchyFilter()
 	const [filters, setFilters] = useState(getDefaultLeadBoardFilters())
@@ -178,7 +187,16 @@ export function LeadsBoard({ canMove = true }: { canMove?: boolean }) {
 					origins={origins}
 					onChange={setFilters}
 				/>
-				<div className="ml-3 flex items-center gap-2">
+				<div className="ml-3 flex flex-wrap items-center gap-2">
+					{canImportGhl ? (
+						<GhlImportButton
+							onUpdated={() => {
+								setCreationRevision((value) => value + 1)
+								refreshPipeline()
+								onGhlImported?.()
+							}}
+						/>
+					) : null}
 					{canMove ? (
 						<CreateLeadDialog
 							onCreated={() => {
