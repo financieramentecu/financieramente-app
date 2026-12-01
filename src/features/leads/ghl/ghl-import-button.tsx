@@ -114,10 +114,10 @@ export function GhlImportButton({ onUpdated }: { onUpdated: () => void }) {
 			</Button>
 			<ConfirmActionDialog
 				open={preview !== null}
-				title="Actualizar oportunidades desde GHL"
+				title="Actualizar oportunidades abiertas desde GHL"
 				description={
 					preview
-						? `Primera página: ${preview.created} nuevas, ${preview.updated} actualizaciones y ${preview.review.length} por revisar. Etapas sin mapeo: ${preview.unmappedStages}. Asesores sin mapeo: ${preview.unmappedOwners}. La confirmación procesa todas las páginas de la subcuenta configurada.`
+						? `Primera página: ${preview.created} nuevas, ${preview.updated} actualizaciones y ${preview.review.length} por revisar. Etapas sin mapeo: ${preview.unmappedStages}. Asesores sin mapeo: ${preview.unmappedOwners}. La confirmación procesa las oportunidades abiertas de la subcuenta configurada.`
 						: ''
 				}
 				confirmLabel="Importar oportunidades"

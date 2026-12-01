@@ -75,6 +75,7 @@ export async function importGhlPage(
 						})
 						continue
 					}
+					if (parsed.data.status !== 'open') continue
 					try {
 						const visit = await importOpportunity(
 							tx,

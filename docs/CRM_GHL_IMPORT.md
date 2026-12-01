@@ -1,6 +1,6 @@
 # Importar oportunidades de GoHighLevel
 
-**Actualizar con GHL** aparece en el CRM para administradores. El botón consulta la subcuenta configurada, permite revisar una primera página y pide confirmación antes de escribir en Financieramente. El flujo procesa páginas y presenta los resultados de la importación.
+**Actualizar con GHL** aparece en el CRM para administradores. El botón consulta solo oportunidades abiertas de la subcuenta configurada, permite revisar una primera página y pide confirmación antes de escribir en Financieramente. El flujo procesa páginas y presenta los resultados de la importación.
 
 ## Configuración
 
@@ -14,7 +14,7 @@
 
 - `POST /api/leads/ghl-import` usa la sesión de administrador y recibe `mode` con valor `preview` o `import`. Las páginas siguientes envían el `cursor` recibido en la respuesta anterior. Continúa hasta que la respuesta indique que no quedan páginas.
 - Cada oportunidad se identifica por subcuenta e ID de oportunidad. El ID de contacto asocia las oportunidades correspondientes. Los registros históricos con una correspondencia ambigua requieren revisión. El importador conserva los cambios locales posteriores a la importación y deja inactivas las oportunidades desactivadas en Financieramente.
-- La importación cubre oportunidades y los datos de contacto que ellas devuelven. Los contactos sin oportunidad, las notas, los mensajes y los archivos requieren una carga aparte si forman parte del alcance de migración.
+- La importación cubre oportunidades abiertas (`open`) y los datos de contacto que ellas devuelven. Las oportunidades ganadas, perdidas y abandonadas quedan fuera de la carga. Los contactos sin oportunidad, las notas, los mensajes y los archivos requieren una carga aparte si forman parte del alcance de migración.
 - Las llamadas de GHL se usan para consultar. La escritura confirmada ocurre en Financieramente. El contrato de landings y eventos de `POST /api/leads/crm-sync` sigue vigente. Para oportunidades ya migradas, el sync anterior no puede sobrescribir su gestión local.
 
 En el despliegue por GitHub Actions y Docker Compose, las variables anteriores deben llegar al contenedor de la aplicación mediante la configuración del entorno. Configúralas en QA antes de usar el botón.

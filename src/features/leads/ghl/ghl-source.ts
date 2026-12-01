@@ -111,6 +111,7 @@ export async function fetchGhlOpportunityPage(
 				body: JSON.stringify({
 					locationId: config.locationId,
 					limit: GHL_IMPORT_PAGE_SIZE,
+					filters: [{ field: 'status', operator: 'eq', value: 'open' }],
 					sort: [{ field: 'date_added', direction: 'asc' }],
 					...(cursor ? { searchAfter: cursor } : {}),
 				}),

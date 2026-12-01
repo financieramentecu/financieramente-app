@@ -94,8 +94,34 @@ describe('importGhlPage', () => {
 		expect(JSON.parse(init.body)).toMatchObject({
 			locationId: 'location-1',
 			limit: 50,
+			filters: [{ field: 'status', operator: 'eq', value: 'open' }],
 		})
 	})
+
+	it.each([true, false])(
+		'ignores closed GHL opportunities before resolving lead identity (preview %s)',
+		async (preview) => {
+			setPage(
+				['won', 'lost', 'abandoned'].map((status) => ({
+					...row,
+					id: status,
+					status,
+				}))
+			)
+
+			await expect(
+				importGhlPage({ ...request, preview })
+			).resolves.toMatchObject({
+				created: 0,
+				updated: 0,
+				unchanged: 0,
+				review: [],
+			})
+			expect(db.lead.findUnique).not.toHaveBeenCalled()
+			expect(db.lead.create).not.toHaveBeenCalled()
+			expect(db.lead.update).not.toHaveBeenCalled()
+		}
+	)
 
 	it('follows the typed cursor and ignores upstream next-page URLs', async () => {
 		const opportunities = Array.from({ length: 50 }, (_, index) => ({
