@@ -31,6 +31,11 @@ export function LeadCard({ lead, onClick }: LeadCardProps) {
 	// A lead counts as converted whenever `idBusiness` is non-null, regardless
 	// of the linked Business's current status (including cancelled).
 	const isConverted = lead.idBusiness !== null
+	const ghlImportLabel = lead.importedFromGhl
+		? 'Importado de GHL'
+		: lead.captures?.some((item) => item.importedFromGhl)
+			? 'Incluye oportunidad de GHL'
+			: null
 
 	return (
 		<Card
@@ -80,6 +85,9 @@ export function LeadCard({ lead, onClick }: LeadCardProps) {
 							>
 								{LEAD_OUTCOME_STATUS_LABELS[lead.outcomeStatus]}
 							</Badge>
+							{ghlImportLabel && (
+								<Badge variant="outline">{ghlImportLabel}</Badge>
+							)}
 							{lead.originTag && (
 								<span
 									className={cn(
@@ -127,6 +135,7 @@ export function LeadCard({ lead, onClick }: LeadCardProps) {
 							{lead.captures.map((item) => (
 								<option key={item.idLead} value={item.idLead}>
 									{item.capture?.name ?? 'Sin captura'} · #{item.idLead}
+									{item.importedFromGhl ? ' · Importado de GHL' : ''}
 								</option>
 							))}
 						</select>

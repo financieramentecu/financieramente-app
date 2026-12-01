@@ -4,7 +4,7 @@
 
 ### Agregado
 
-- Actualización de oportunidades abiertas desde GoHighLevel en el CRM para administradores, con revisión previa y resumen de la importación.
+- Actualización de oportunidades abiertas desde GoHighLevel en el CRM para administradores, con revisión previa y resumen de la importación y una etiqueta en las tarjetas de Pipeline.
 
 ### Técnico
 

@@ -37,6 +37,7 @@ export interface LeadBoardColumn {
  */
 export interface LeadCaptureRecord {
 	idLead: number
+	importedFromGhl?: boolean
 	capture: LeadCaptureOption | null
 	referrerName: string | null
 	originTag: string | null
@@ -54,6 +55,7 @@ export interface LeadPersonFields {
 }
 export interface LeadCard extends LeadPersonFields {
 	idLead: number
+	importedFromGhl?: boolean
 	name: string | null
 	lastName: string | null
 	email: string | null
