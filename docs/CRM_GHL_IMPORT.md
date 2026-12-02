@@ -1,6 +1,6 @@
 # Importar oportunidades de GoHighLevel
 
-**Actualizar con GHL** aparece en el CRM para administradores cuando el servidor tiene `GHL_IMPORT_ENABLED=true`. El valor por defecto es `false` y Compose de producción lo fija en `false`. El botón consulta solo oportunidades abiertas de la subcuenta configurada, permite revisar una primera página y pide confirmación antes de escribir en Financieramente. El flujo procesa páginas y presenta los resultados de la importación.
+**Actualizar con GHL** aparece en el CRM para administradores cuando el servidor tiene `GHL_IMPORT_ENABLED=true`. El valor por defecto es `false` en QA y producción. El botón consulta solo oportunidades abiertas de la subcuenta configurada, permite revisar una primera página y pide confirmación antes de escribir en Financieramente. El flujo procesa páginas y presenta los resultados de la importación.
 
 ## Configuración
 
@@ -17,17 +17,19 @@
 - La importación cubre oportunidades abiertas (`open`) y los datos de contacto que ellas devuelven. Las oportunidades ganadas, perdidas y abandonadas quedan fuera de la carga. Los contactos sin oportunidad, las notas, los mensajes y los archivos requieren una carga aparte si forman parte del alcance de migración.
 - Las llamadas de GHL se usan para consultar. La escritura confirmada ocurre en Financieramente. El contrato de landings y eventos de `POST /api/leads/crm-sync` sigue vigente. Para oportunidades ya migradas, el sync anterior no puede sobrescribir su gestión local.
 
-## Variables de GitHub Actions para QA
+## Configuración por ambiente en GitHub Actions
 
-En **Settings → Secrets and variables → Actions** del repositorio, crea:
+En **Settings → Environments**, usa los ambientes `qa` y `production`. Crea estas entradas dentro del ambiente correspondiente. El interruptor debe definirse en el ambiente para que activar QA no active producción.
 
 | Tipo | Nombre | Valor |
 |---|---|---|
-| Variable | `GHL_IMPORT_ENABLED_QA` | `true` para habilitar en QA. |
-| Secret | `GHL_IMPORT_TOKEN_QA` | Token de la integración privada de solo lectura. |
-| Variable | `GHL_IMPORT_LOCATION_ID_QA` | Location ID de la subcuenta autorizada. |
-| Variable opcional | `GHL_IMPORT_STAGE_MAP_QA` | JSON de IDs de etapas a claves de Financieramente. |
-| Secret opcional | `GHL_IMPORT_OWNER_MAP_QA` | JSON de IDs de asesores a correos de Financieramente. |
-| Secret opcional | `GHL_IMPORT_LEGACY_CONTACT_MAP_QA` | JSON de IDs de contactos a oportunidades históricas verificadas. |
+| Variable | `GHL_IMPORT_ENABLED` | `true` habilita. Si falta o vale `false`, el importador queda apagado. |
+| Secret | `GHL_IMPORT_TOKEN` | Token de la integración privada de solo lectura. |
+| Variable | `GHL_IMPORT_LOCATION_ID` | Location ID de la subcuenta autorizada. |
+| Variable opcional | `GHL_IMPORT_STAGE_MAP` | JSON de IDs de etapas a claves de Financieramente. |
+| Secret opcional | `GHL_IMPORT_OWNER_MAP` | JSON de IDs de asesores a correos de Financieramente. |
+| Secret opcional | `GHL_IMPORT_LEGACY_CONTACT_MAP` | JSON de IDs de contactos a oportunidades históricas verificadas. |
 
-El workflow **Deploy to QA** pasa estos valores al contenedor en el siguiente despliegue de la rama `qa`. Para desactivar el importador en QA, establece `GHL_IMPORT_ENABLED_QA=false` y vuelve a desplegar. En producción, el valor está fijado en Compose y la credencial de QA se entrega únicamente en el workflow de QA.
+QA conserva compatibilidad con los nombres anteriores terminados en `_QA` para el token, el Location ID y los mapeos. El interruptor se llama siempre `GHL_IMPORT_ENABLED`.
+
+Configura `true` en `qa` para el ensayo y deja `false` en `production` hasta la aprobación. Con las credenciales de producción ya provisionadas, cambia únicamente el interruptor de ese ambiente a `true` y ejecuta el siguiente despliegue de `main`. QA recibe su configuración durante el despliegue de la rama `qa`.
