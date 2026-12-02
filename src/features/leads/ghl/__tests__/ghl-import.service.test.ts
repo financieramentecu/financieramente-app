@@ -34,20 +34,20 @@ const row = {
 	updatedAt: '2026-11-19T09:00:00-05:00',
 	contact: { firstName: 'Cliente de prueba' },
 }
-const request = { preview: false, actorEmail: 'admin@example.test' }
-const client = vi.fn()
-
-function setPage(opportunities: object[]) {
-	client.mockResolvedValueOnce(
-		new Response(JSON.stringify({ opportunities, total: opportunities.length }))
-	)
+function batch(opportunities: Record<string, unknown>[], preview = false) {
+	return {
+		mode: 'ingest' as const,
+		actorEmail: 'admin@example.test',
+		preview,
+		opportunities,
+		total: opportunities.length,
+		nextCursor: null,
+	}
 }
 
 describe('importGhlPage', () => {
 	beforeEach(() => {
 		vi.resetAllMocks()
-		vi.stubGlobal('fetch', client)
-		vi.stubEnv('GHL_IMPORT_TOKEN', 'test-token')
 		vi.stubEnv('GHL_IMPORT_LOCATION_ID', 'location-1')
 		vi.stubEnv('GHL_IMPORT_STAGE_MAP', '{"stage-1":"NEW"}')
 		vi.stubEnv('GHL_IMPORT_OWNER_MAP', '')
@@ -65,15 +65,10 @@ describe('importGhlPage', () => {
 
 	afterEach(() => {
 		vi.unstubAllEnvs()
-		vi.unstubAllGlobals()
 	})
 
 	it('previews a page without any database mutations or external writes', async () => {
-		setPage([row])
-
-		await expect(
-			importGhlPage({ ...request, preview: true })
-		).resolves.toMatchObject({
+		await expect(importGhlPage(batch([row], true))).resolves.toMatchObject({
 			created: 1,
 			updated: 0,
 			total: 1,
@@ -82,35 +77,19 @@ describe('importGhlPage', () => {
 		expect(db.lead.update).not.toHaveBeenCalled()
 		expect(db.leadStageHistory.create).not.toHaveBeenCalled()
 		expect(db.audit).not.toHaveBeenCalled()
-		const [url, init] = client.mock.calls[0]
-		expect(url).toBe(
-			'https://services.leadconnectorhq.com/opportunities/search'
-		)
-		expect(init).toMatchObject({
-			method: 'POST',
-			redirect: 'error',
-			headers: { Version: 'v3' },
-		})
-		expect(JSON.parse(init.body)).toMatchObject({
-			locationId: 'location-1',
-			limit: 50,
-			filters: [{ field: 'status', operator: 'eq', value: 'open' }],
-		})
 	})
 
 	it.each([true, false])(
 		'ignores closed GHL opportunities before resolving lead identity (preview %s)',
 		async (preview) => {
-			setPage(
-				['won', 'lost', 'abandoned'].map((status) => ({
-					...row,
-					id: status,
-					status,
-				}))
-			)
+			const opportunities = ['won', 'lost', 'abandoned'].map((status) => ({
+				...row,
+				id: status,
+				status,
+			}))
 
 			await expect(
-				importGhlPage({ ...request, preview })
+				importGhlPage(batch(opportunities, preview))
 			).resolves.toMatchObject({
 				created: 0,
 				updated: 0,
@@ -123,41 +102,16 @@ describe('importGhlPage', () => {
 		}
 	)
 
-	it('follows the typed cursor and ignores upstream next-page URLs', async () => {
-		const opportunities = Array.from({ length: 50 }, (_, index) => ({
-			...row,
-			id: `opportunity-${index}`,
-			sort: [index, `opportunity-${index}`],
-		}))
-		client.mockResolvedValueOnce(
-			new Response(
-				JSON.stringify({
-					opportunities,
-					meta: { total: 51, nextPageUrl: 'https://example.test/untrusted' },
-				})
-			)
-		)
-		setPage([{ ...row, id: 'opportunity-50' }])
-
-		const first = await importGhlPage({ ...request, preview: true })
-		expect(first.nextCursor).toEqual([49, 'opportunity-49'])
-		const final = await importGhlPage({
-			...request,
-			preview: true,
-			cursor: first.nextCursor ?? undefined,
-		})
-		expect(final.nextCursor).toBeNull()
-		const [url, init] = client.mock.calls[1]
-		expect(url).toBe(
-			'https://services.leadconnectorhq.com/opportunities/search'
-		)
-		expect(JSON.parse(init.body)).toMatchObject({
-			searchAfter: [49, 'opportunity-49'],
-		})
+	it('returns the next cursor from the normalized n8n batch', async () => {
+		await expect(
+			importGhlPage({
+				...batch([row], true),
+				nextCursor: [49, 'opportunity-49'],
+			})
+		).resolves.toMatchObject({ nextCursor: [49, 'opportunity-49'] })
 	})
 
 	it('creates distinct opportunities for one identified person and links their records', async () => {
-		setPage([row, { ...row, id: 'opportunity-2' }])
 		db.lead.findFirst
 			.mockResolvedValueOnce(null)
 			.mockResolvedValueOnce({ idLead: 7 })
@@ -165,7 +119,9 @@ describe('importGhlPage', () => {
 			.mockResolvedValueOnce({ idLead: 7 })
 			.mockResolvedValueOnce({ idLead: 8 })
 
-		await expect(importGhlPage(request)).resolves.toMatchObject({ created: 2 })
+		await expect(
+			importGhlPage(batch([row, { ...row, id: 'opportunity-2' }]))
+		).resolves.toMatchObject({ created: 2 })
 		expect(db.lead.create).toHaveBeenNthCalledWith(1, {
 			data: expect.objectContaining({
 				ghlOpportunityId: 'opportunity-1',
@@ -188,14 +144,16 @@ describe('importGhlPage', () => {
 				source: 'AUTO',
 			}),
 		})
+		expect(db.audit).toHaveBeenCalledWith(
+			expect.objectContaining({ email: 'ghl-import@system' })
+		)
 		expect(db.leadStageHistory.create).toHaveBeenCalledTimes(2)
 	})
 
 	it('skips an ambiguous contact-level legacy record instead of overwriting it', async () => {
-		setPage([row])
 		db.lead.findMany.mockResolvedValueOnce([{ externalCrmId: row.contactId }])
 
-		await expect(importGhlPage(request)).resolves.toMatchObject({
+		await expect(importGhlPage(batch([row]))).resolves.toMatchObject({
 			created: 0,
 			updated: 0,
 			review: [{ opportunityId: row.id }],
@@ -205,7 +163,6 @@ describe('importGhlPage', () => {
 	})
 
 	it('claims an explicitly reconciled legacy row without changing its stage or owner', async () => {
-		setPage([row])
 		vi.stubEnv('GHL_IMPORT_LEGACY_CONTACT_MAP', '{"contact-1":"opportunity-1"}')
 		db.lead.findMany.mockResolvedValueOnce([
 			{
@@ -215,7 +172,7 @@ describe('importGhlPage', () => {
 			},
 		])
 
-		await expect(importGhlPage(request)).resolves.toMatchObject({
+		await expect(importGhlPage(batch([row]))).resolves.toMatchObject({
 			created: 0,
 			updated: 1,
 		})
@@ -234,14 +191,13 @@ describe('importGhlPage', () => {
 	})
 
 	it('does not write when the same GHL version is replayed', async () => {
-		setPage([row])
 		db.lead.findUnique.mockResolvedValue({
 			idLead: 7,
 			active: true,
 			ghlSourceUpdatedAt: new Date(row.updatedAt),
 		})
 
-		await expect(importGhlPage(request)).resolves.toMatchObject({
+		await expect(importGhlPage(batch([row]))).resolves.toMatchObject({
 			unchanged: 1,
 		})
 		expect(db.lead.update).not.toHaveBeenCalled()
@@ -249,7 +205,6 @@ describe('importGhlPage', () => {
 	})
 
 	it('leaves the lead for review if there are local edits and a newer external version', async () => {
-		setPage([row])
 		db.lead.findUnique.mockResolvedValue({
 			idLead: 7,
 			active: true,
@@ -258,7 +213,7 @@ describe('importGhlPage', () => {
 			updatedAt: new Date('2026-11-20T01:00:00Z'),
 		})
 
-		await expect(importGhlPage(request)).resolves.toMatchObject({
+		await expect(importGhlPage(batch([row]))).resolves.toMatchObject({
 			updated: 0,
 			review: [{ opportunityId: row.id }],
 		})

@@ -1,3 +1,5 @@
+export const GHL_IMPORT_TOKEN_HEADER = 'x-ghl-import-token'
+
 export type GhlImportCursor = (string | number)[]
 
 export interface GhlImportPageResult {

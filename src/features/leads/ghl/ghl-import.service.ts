@@ -12,21 +12,15 @@ import {
 	resolvePersonGroupOwner,
 } from '@/features/leads/services/lead-person-group.service'
 import {
-	fetchGhlOpportunityPage,
 	getGhlImportConfig,
 	ghlOpportunitySchema,
 	type GhlOpportunity,
+	type GhlImportIngest,
 } from './ghl-source'
-import type { GhlImportCursor, GhlImportPageResult } from './ghl-import.types'
+import type { GhlImportPageResult } from './ghl-import.types'
 
 type ImportConfig = ReturnType<typeof getGhlImportConfig>
 type Stage = { idLeadFunnelColumn: number; externalStatusKey: string }
-interface ImportPageInput {
-	preview: boolean
-	cursor?: GhlImportCursor
-	actorEmail: string
-}
-
 export class GhlImportConflictError extends Error {
 	constructor() {
 		super(
@@ -36,16 +30,13 @@ export class GhlImportConflictError extends Error {
 }
 
 export async function importGhlPage(
-	input: ImportPageInput
+	input: GhlImportIngest
 ): Promise<GhlImportPageResult> {
 	const config = getGhlImportConfig()
-	const [page, activeStages] = await Promise.all([
-		fetchGhlOpportunityPage(config, input.cursor),
-		prisma.leadFunnelColumn.findMany({
-			where: { active: true },
-			select: { idLeadFunnelColumn: true, externalStatusKey: true },
-		}),
-	])
+	const activeStages = await prisma.leadFunnelColumn.findMany({
+		where: { active: true },
+		select: { idLeadFunnelColumn: true, externalStatusKey: true },
+	})
 	const stages = new Map(
 		activeStages.map((stage) => [stage.externalStatusKey, stage])
 	)
@@ -56,14 +47,14 @@ export async function importGhlPage(
 		review: [],
 		unmappedStages: 0,
 		unmappedOwners: 0,
-		total: page.total,
-		nextCursor: page.nextCursor,
+		total: input.total,
+		nextCursor: input.nextCursor,
 	}
 
 	try {
 		await prisma.$transaction(
 			async (tx) => {
-				for (const raw of page.rows) {
+				for (const raw of input.opportunities) {
 					const parsed = ghlOpportunitySchema.safeParse(raw)
 					if (!parsed.success || parsed.data.locationId !== config.locationId) {
 						result.review.push({
@@ -119,7 +110,7 @@ export async function importGhlPage(
 	if (!input.preview && result.created + result.updated > 0) {
 		await logAuditEvent({
 			action: AuditAction.LEAD_GHL_IMPORT_COMPLETED,
-			email: input.actorEmail,
+			email: 'ghl-import@system',
 			details: `Página GHL: ${result.created} creadas, ${result.updated} actualizadas, ${result.review.length} por revisar`,
 		})
 	}

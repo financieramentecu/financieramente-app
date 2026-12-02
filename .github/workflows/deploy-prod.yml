@@ -208,7 +208,8 @@ jobs:
         uses: appleboy/ssh-action@v1.0.3
         env:
           GHL_IMPORT_ENABLED: ${{ vars.GHL_IMPORT_ENABLED }}
-          GHL_IMPORT_TOKEN: ${{ secrets.GHL_IMPORT_TOKEN }}
+          GHL_IMPORT_N8N_URL: ${{ vars.GHL_IMPORT_N8N_URL }}
+          GHL_IMPORT_N8N_TOKEN: ${{ secrets.GHL_IMPORT_N8N_TOKEN }}
           GHL_IMPORT_LOCATION_ID: ${{ vars.GHL_IMPORT_LOCATION_ID }}
           GHL_IMPORT_STAGE_MAP: ${{ vars.GHL_IMPORT_STAGE_MAP }}
           GHL_IMPORT_OWNER_MAP: ${{ secrets.GHL_IMPORT_OWNER_MAP }}
@@ -217,7 +218,7 @@ jobs:
           host: ${{ secrets.PROD_DROPLET_IP }}
           username: root
           key: ${{ secrets.SSH_PRIVATE_KEY }}
-          envs: GHL_IMPORT_ENABLED,GHL_IMPORT_TOKEN,GHL_IMPORT_LOCATION_ID,GHL_IMPORT_STAGE_MAP,GHL_IMPORT_OWNER_MAP,GHL_IMPORT_LEGACY_CONTACT_MAP
+          envs: GHL_IMPORT_ENABLED,GHL_IMPORT_N8N_URL,GHL_IMPORT_N8N_TOKEN,GHL_IMPORT_LOCATION_ID,GHL_IMPORT_STAGE_MAP,GHL_IMPORT_OWNER_MAP,GHL_IMPORT_LEGACY_CONTACT_MAP
           script: sh /opt/financieramente/docker/configure-ghl-import.sh
 
       - name: Deploy application

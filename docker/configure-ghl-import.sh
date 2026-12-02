@@ -11,10 +11,10 @@ from pathlib import Path
 enabled = os.environ.get("GHL_IMPORT_ENABLED") == "true"
 path = Path("/opt/financieramente/.env")
 keys = (
-    "GHL_IMPORT_TOKEN", "GHL_IMPORT_LOCATION_ID", "GHL_IMPORT_STAGE_MAP",
+    "GHL_IMPORT_N8N_URL", "GHL_IMPORT_N8N_TOKEN", "GHL_IMPORT_LOCATION_ID", "GHL_IMPORT_STAGE_MAP",
     "GHL_IMPORT_OWNER_MAP", "GHL_IMPORT_LEGACY_CONTACT_MAP",
 )
-ghl_keys = {"GHL_IMPORT_ENABLED", *keys}
+ghl_keys = {"GHL_IMPORT_ENABLED", "GHL_IMPORT_TOKEN", *keys}
 other_lines = [line for line in path.read_text(encoding="utf-8").splitlines()
                if line.partition("=")[0] not in ghl_keys]
 with path.open("w", encoding="utf-8") as env_file:

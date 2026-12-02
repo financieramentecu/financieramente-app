@@ -8,6 +8,7 @@ import { authConfigEdge } from '@/lib/auth/auth.config'
 import { readSessionToken } from '@/lib/auth/edge-session-token'
 import { isPartnerRequestAllowed } from '@/lib/auth/partner-allowlist'
 import { isPublicApiRequest } from '@/lib/auth/public-api-allowlist'
+import { GHL_IMPORT_TOKEN_HEADER } from '@/features/leads/ghl/ghl-import.types'
 import { isE2ETestAuthAllowed } from '@/lib/auth/test-auth'
 import { UserRole } from '@/features/auth/lib/roles'
 import { buildNegociosSeedRedirectPath } from '@/features/negocios/lib/default-date-filter'
@@ -60,6 +61,16 @@ async function gateApiRequest(request: NextRequest): Promise<Response> {
 	}
 
 	if (isPublicApiRequest(request.nextUrl.pathname, request.method)) {
+		return NextResponse.next()
+	}
+
+	// The handler validates n8n's integration token before accepting a worker batch.
+	if (
+		process.env.GHL_IMPORT_ENABLED === 'true' &&
+		request.nextUrl.pathname === '/api/leads/ghl-import' &&
+		request.method === 'POST' &&
+		request.headers.has(GHL_IMPORT_TOKEN_HEADER)
+	) {
 		return NextResponse.next()
 	}
 
