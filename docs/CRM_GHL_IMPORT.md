@@ -1,6 +1,6 @@
 # Importar oportunidades abiertas de GoHighLevel
 
-**CRM → Pipeline → Actualizar con GHL** está disponible para administradores cuando el servidor tiene `GHL_IMPORT_ENABLED=true`. La vista previa consulta una página sin escribir. Tras la confirmación, el CRM procesa páginas y muestra el resumen de la importación.
+**CRM → Pipeline → Actualizar desde GHL** está disponible para administradores cuando el servidor tiene `GHL_IMPORT_ENABLED=true`. La vista previa consulta una página sin escribir. Tras la confirmación, el CRM procesa páginas y muestra el resumen de la importación.
 
 ## Flujo de n8n
 

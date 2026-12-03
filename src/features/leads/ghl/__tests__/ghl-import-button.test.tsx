@@ -38,7 +38,7 @@ describe('GhlImportButton', () => {
 		const user = userEvent.setup()
 		render(<GhlImportButton onUpdated={refresh} />)
 
-		await user.click(screen.getByRole('button', { name: 'Actualizar con GHL' }))
+		await user.click(screen.getByRole('button', { name: 'Actualizar desde GHL' }))
 		expect(await screen.findByRole('alertdialog')).toBeInTheDocument()
 		expect(api).toHaveBeenCalledOnce()
 		expect(refresh).not.toHaveBeenCalled()

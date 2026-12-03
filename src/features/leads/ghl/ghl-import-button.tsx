@@ -110,7 +110,7 @@ export function GhlImportButton({ onUpdated }: { onUpdated: () => void }) {
 					? phase === 'preview'
 						? 'Consultando GHL…'
 						: 'Importando desde GHL…'
-					: 'Actualizar con GHL'}
+					: 'Actualizar desde GHL'}
 			</Button>
 			<ConfirmActionDialog
 				open={preview !== null}
