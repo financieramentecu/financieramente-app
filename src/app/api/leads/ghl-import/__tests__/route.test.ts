@@ -17,7 +17,8 @@ vi.mock('@/features/leads/ghl/ghl-import.service', () => ({
 }))
 
 const WORKFLOW_URL = 'https://n8n.financieramentecu.co/webhook/qa-ghl'
-const WORKER_TOKEN = 'test-worker-token'
+const OUTBOUND_TOKEN = 'outbound-n8n-token'
+const CALLBACK_TOKEN = 'callback-worker-token'
 const client = vi.fn()
 const batch = {
 	mode: 'ingest',
@@ -58,7 +59,9 @@ describe('POST /api/leads/ghl-import', () => {
 		vi.resetAllMocks()
 		vi.stubEnv('GHL_IMPORT_ENABLED', 'true')
 		vi.stubEnv('GHL_IMPORT_N8N_URL', WORKFLOW_URL)
-		vi.stubEnv('GHL_IMPORT_N8N_TOKEN', WORKER_TOKEN)
+		vi.stubEnv('GHL_IMPORT_N8N_TOKEN', OUTBOUND_TOKEN)
+		vi.stubEnv('GHL_IMPORT_CALLBACK_TOKEN', CALLBACK_TOKEN)
+		vi.stubEnv('APP_ENV', 'qa')
 		vi.stubGlobal('fetch', client)
 	})
 
@@ -85,7 +88,7 @@ describe('POST /api/leads/ghl-import', () => {
 			vi.stubEnv('GHL_IMPORT_ENABLED', enabled)
 			mockAdmin()
 			expect((await POST(request({ mode: 'import' }))).status).toBe(503)
-			expect((await POST(request(batch, WORKER_TOKEN))).status).toBe(503)
+			expect((await POST(request(batch, CALLBACK_TOKEN))).status).toBe(503)
 			expect(client).not.toHaveBeenCalled()
 			expect(importGhlPage).not.toHaveBeenCalled()
 		}
@@ -120,7 +123,7 @@ describe('POST /api/leads/ghl-import', () => {
 				method: 'POST',
 				redirect: 'error',
 				headers: expect.objectContaining({
-					'x-ghl-import-token': WORKER_TOKEN,
+					'x-ghl-import-token': OUTBOUND_TOKEN,
 				}),
 				body: JSON.stringify({
 					mode: 'preview',
@@ -144,7 +147,7 @@ describe('POST /api/leads/ghl-import', () => {
 
 	it('allows only the authorized worker to ingest a batch without a browser session', async () => {
 		vi.mocked(importGhlPage).mockResolvedValueOnce(summary)
-		const response = await POST(request(batch, WORKER_TOKEN))
+		const response = await POST(request(batch, CALLBACK_TOKEN))
 		expect(response.status).toBe(200)
 		expect(await response.json()).toEqual({ data: summary })
 		expect(importGhlPage).toHaveBeenCalledWith(batch)
@@ -154,9 +157,9 @@ describe('POST /api/leads/ghl-import', () => {
 
 	it('rejects worker tokens that differ and prevents worker requests from relaying recursively', async () => {
 		expect((await POST(request(batch, 'wrong-token'))).status).toBe(401)
-		expect((await POST(request({ mode: 'import' }, WORKER_TOKEN))).status).toBe(
-			400
-		)
+		expect(
+			(await POST(request({ mode: 'import' }, CALLBACK_TOKEN))).status
+		).toBe(400)
 		expect(requireRole).not.toHaveBeenCalled()
 		expect(client).not.toHaveBeenCalled()
 		expect(importGhlPage).not.toHaveBeenCalled()
@@ -166,7 +169,10 @@ describe('POST /api/leads/ghl-import', () => {
 		expect(
 			(
 				await POST(
-					request({ ...batch, opportunities: Array(51).fill({}) }, WORKER_TOKEN)
+					request(
+						{ ...batch, opportunities: Array(51).fill({}) },
+						CALLBACK_TOKEN
+					)
 				)
 			).status
 		).toBe(400)
@@ -175,7 +181,7 @@ describe('POST /api/leads/ghl-import', () => {
 				await POST(
 					request(
 						{ ...batch, opportunities: [{ name: 'x'.repeat(256 * 1024) }] },
-						WORKER_TOKEN
+						CALLBACK_TOKEN
 					)
 				)
 			).status

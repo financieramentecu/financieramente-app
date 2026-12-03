@@ -1,160 +1,237 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/features/shared/ui/button'
 import { ConfirmActionDialog } from '@/features/shared/ui/confirm-action-dialog'
+import { Progress } from '@/features/shared/ui/progress'
 import type { ApiResponse } from '@/features/shared/types/api-response.types'
 import type { AsyncState } from '@/features/shared/types/async-state.types'
-import type { GhlImportCursor, GhlImportPageResult } from './ghl-import.types'
+import {
+	formatImportCount,
+	importProgressPercent,
+} from './ghl-import-progress'
+import type {
+	GhlImportJobSnapshot,
+	GhlImportPageResult,
+} from './ghl-import.types'
 
-const blankResult: GhlImportPageResult = {
-	created: 0,
-	updated: 0,
-	unchanged: 0,
-	review: [],
-	unmappedStages: 0,
-	unmappedOwners: 0,
-	total: 0,
-	nextCursor: null,
+interface JobResponse {
+	job: GhlImportJobSnapshot | null
 }
 
-async function requestPage(
-	mode: 'preview' | 'import',
-	cursor?: GhlImportCursor
-) {
-	const response = await fetch('/api/leads/ghl-import', {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ mode, cursor }),
-	})
-	const body: ApiResponse<GhlImportPageResult> = await response.json()
-	if (!response.ok || !body.data) {
-		throw new Error(
-			'error' in body ? body.error : 'No fue posible consultar GHL'
-		)
+async function readJson<T>(response: Response, fallback: string): Promise<T> {
+	const body: ApiResponse<T> = await response.json()
+	if (!response.ok || body.data === null || body.data === undefined) {
+		throw new Error('error' in body ? body.error : fallback)
 	}
 	return body.data
 }
 
-export function GhlImportButton({ onUpdated }: { onUpdated: () => void }) {
-	const [state, setState] = useState<AsyncState<GhlImportPageResult>>({
-		status: 'idle',
-		data: undefined,
-		error: '',
+async function requestPreview() {
+	const response = await fetch('/api/leads/ghl-import', {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({ mode: 'preview' }),
 	})
-	const [phase, setPhase] = useState<'preview' | 'import'>('preview')
-	const inFlight = useRef(false)
+	return readJson<GhlImportPageResult>(response, 'No fue posible consultar GHL')
+}
 
-	async function run(mode: 'preview' | 'import') {
-		if (inFlight.current) return
-		inFlight.current = true
-		setPhase(mode)
-		setState({ status: 'loading', data: undefined, error: '' })
-		let progress = { ...blankResult }
-		let importStarted = false
-		try {
-			let cursor: GhlImportCursor | undefined
-			for (let pageNumber = 0; pageNumber < 500; pageNumber++) {
-				if (mode === 'import') importStarted = true
-				const page = await requestPage(mode, cursor)
-				progress = {
-					created: progress.created + page.created,
-					updated: progress.updated + page.updated,
-					unchanged: progress.unchanged + page.unchanged,
-					review: [...progress.review, ...page.review],
-					unmappedStages: progress.unmappedStages + page.unmappedStages,
-					unmappedOwners: progress.unmappedOwners + page.unmappedOwners,
-					total: page.total || progress.total,
-					nextCursor: page.nextCursor,
+async function startJob() {
+	const response = await fetch('/api/leads/ghl-import/jobs', { method: 'POST' })
+	const data = await readJson<JobResponse>(
+		response,
+		'No fue posible iniciar la importación'
+	)
+	if (!data.job) throw new Error('No fue posible iniciar la importación')
+	return data.job
+}
+
+async function readJob(id?: number) {
+	const url =
+		id === undefined
+			? '/api/leads/ghl-import/jobs'
+			: `/api/leads/ghl-import/jobs?id=${id}`
+	const response = await fetch(url)
+	const data = await readJson<JobResponse>(
+		response,
+		'No fue posible consultar el avance'
+	)
+	return data.job
+}
+
+export function GhlImportButton({ onUpdated }: { onUpdated: () => void }) {
+	const [previewState, setPreviewState] = useState<
+		AsyncState<GhlImportPageResult>
+	>({ status: 'idle', data: undefined, error: '' })
+	const [job, setJob] = useState<GhlImportJobSnapshot | null>(null)
+	const [hiddenId, setHiddenId] = useState<number | null>(null)
+	const [pollError, setPollError] = useState('')
+	const [generation, setGeneration] = useState(0)
+	const onUpdatedRef = useRef(onUpdated)
+	onUpdatedRef.current = onUpdated
+	const running = job?.status === 'RUNNING'
+
+	useEffect(() => {
+		let stop = false
+		let timer = 0
+		const watch = async () => {
+			try {
+				const snapshot = await readJob(job?.id)
+				if (stop) return
+				setPollError('')
+				if (!snapshot) return
+				setJob(snapshot)
+				if (snapshot.status === 'RUNNING') {
+					timer = window.setTimeout(() => void watch(), 2000)
+					return
 				}
-				if (mode === 'preview' || !page.nextCursor) break
-				cursor = page.nextCursor
-			}
-			if (mode === 'import' && progress.nextCursor) {
-				throw new Error(
-					'La importación alcanzó el límite de páginas. Consulta al equipo de soporte.'
+				onUpdatedRef.current()
+			} catch (error) {
+				if (stop) return
+				setPollError(
+					error instanceof Error
+						? error.message
+						: 'No fue posible consultar el avance'
 				)
+				if (job?.status === 'RUNNING') {
+					timer = window.setTimeout(() => void watch(), 2000)
+				}
 			}
-			setState({ status: 'success', data: progress, error: '' })
+		}
+		void watch()
+		return () => {
+			stop = true
+			window.clearTimeout(timer)
+		}
+	}, [generation, job?.id])
+
+	async function preview() {
+		if (previewState.status === 'loading' || running) return
+		setPreviewState({ status: 'loading', data: undefined, error: '' })
+		try {
+			const page = await requestPreview()
+			setPreviewState({ status: 'success', data: page, error: '' })
 		} catch (error) {
-			const message =
-				error instanceof Error ? error.message : 'No fue posible consultar GHL'
-			setState({
+			setPreviewState({
 				status: 'error',
 				data: undefined,
-				error: importStarted
-					? `${message} Lectura interrumpida después de ${progress.created} nuevas y ${progress.updated} actualizadas.`
-					: message,
+				error:
+					error instanceof Error
+						? error.message
+						: 'No fue posible consultar GHL',
 			})
-		} finally {
-			inFlight.current = false
-			if (importStarted) onUpdated()
 		}
 	}
 
-	const preview =
-		phase === 'preview' && state.status === 'success' ? state.data : null
-	const summary =
-		phase === 'import' && state.status === 'success' ? state.data : null
+	async function confirmImport() {
+		setPreviewState({ status: 'idle', data: undefined, error: '' })
+		try {
+			const started = await startJob()
+			setHiddenId(null)
+			setJob(started)
+			setGeneration((value) => value + 1)
+		} catch (error) {
+			setPreviewState({
+				status: 'error',
+				data: undefined,
+				error:
+					error instanceof Error
+						? error.message
+						: 'No fue posible iniciar la importación',
+			})
+		}
+	}
+
+	const previewPage =
+		previewState.status === 'success' ? previewState.data : null
+	const visible = job !== null && job.id !== hiddenId
+	const percent = job
+		? importProgressPercent(job.status, job.processed, job.total)
+		: 0
 
 	return (
-		<div className="space-y-1">
+		<div className="flex w-full max-w-sm flex-col items-stretch gap-2">
 			<Button
 				type="button"
 				variant="outline"
 				size="sm"
-				disabled={state.status === 'loading'}
-				onClick={() => void run('preview')}
+				className="self-end"
+				disabled={previewState.status === 'loading' || running}
+				onClick={() => void preview()}
 			>
-				{state.status === 'loading'
-					? phase === 'preview'
-						? 'Consultando GHL…'
-						: 'Importando desde GHL…'
-					: 'Actualizar desde GHL'}
+				{previewState.status === 'loading'
+					? 'Consultando GHL…'
+					: running
+						? 'Importando desde GHL…'
+						: 'Actualizar desde GHL'}
 			</Button>
 			<ConfirmActionDialog
-				open={preview !== null}
+				open={previewPage !== null}
 				title="Actualizar oportunidades abiertas desde GHL"
 				description={
-					preview
-						? `Primera página: ${preview.created} nuevas, ${preview.updated} actualizaciones y ${preview.review.length} por revisar. Etapas sin mapeo: ${preview.unmappedStages}. Asesores sin mapeo: ${preview.unmappedOwners}. La confirmación procesa las oportunidades abiertas de la subcuenta configurada.`
+					previewPage
+						? `Primera página: ${previewPage.created} nuevas, ${previewPage.updated} actualizaciones y ${previewPage.review.length} por revisar. Etapas sin mapeo: ${previewPage.unmappedStages}. Asesores sin mapeo: ${previewPage.unmappedOwners}. La confirmación procesa las oportunidades abiertas en segundo plano: puedes cerrar el Pipeline y el proceso sigue.`
 						: ''
 				}
 				confirmLabel="Importar oportunidades"
-				onConfirm={() => void run('import')}
+				onConfirm={() => void confirmImport()}
 				onCancel={() =>
-					setState({ status: 'idle', data: undefined, error: '' })
+					setPreviewState({ status: 'idle', data: undefined, error: '' })
 				}
 			/>
-			{state.status === 'error' ? (
+			{previewState.status === 'error' ? (
 				<p className="text-sm text-destructive" role="alert">
-					{state.error}
+					{previewState.error}
 				</p>
 			) : null}
-			{summary ? (
-				<div className="text-sm text-muted-foreground" role="status">
-					<p>
-						{summary.created} nuevas, {summary.updated} actualizadas,{' '}
-						{summary.unchanged} sin cambios y {summary.review.length} por
-						revisar.
+			{visible && job ? (
+				<div className="space-y-2 rounded-md border bg-card p-3 text-sm">
+					<div className="flex items-start justify-between gap-2">
+						<p className="font-medium">
+							{job.status === 'RUNNING'
+								? 'Importando oportunidades de GHL'
+								: job.status === 'COMPLETED'
+									? 'Importación de GHL terminada'
+									: 'Importación de GHL interrumpida'}
+						</p>
+						<Button
+							type="button"
+							variant="ghost"
+							size="sm"
+							onClick={() => setHiddenId(job.id)}
+						>
+							Ocultar
+						</Button>
+					</div>
+					<Progress
+						value={percent}
+						aria-label="Avance de la importación desde GHL"
+					/>
+					<p className="text-muted-foreground" role="status">
+						{job.total > 0
+							? `${formatImportCount(job.processed)} de ${formatImportCount(job.total)} oportunidades`
+							: 'Preparando la importación…'}
 					</p>
-					{summary.unmappedStages > 0 || summary.unmappedOwners > 0 ? (
+					{job.status === 'RUNNING' ? (
+						<p className="text-muted-foreground">
+							Puedes cerrar el Pipeline. La importación continúa y esta barra
+							vuelve a aparecer al entrar.
+						</p>
+					) : (
 						<p>
-							{summary.unmappedStages} etapas y {summary.unmappedOwners}{' '}
-							asesores sin mapeo.
+							{job.created} nuevas, {job.updated} actualizadas, {job.unchanged}{' '}
+							sin cambios y {job.reviewCount} por revisar.
+						</p>
+					)}
+					{job.error ? (
+						<p className="text-destructive" role="alert">
+							{job.error}
 						</p>
 					) : null}
-					{summary.review.length > 0 ? (
-						<details>
-							<summary>Ver oportunidades por revisar</summary>
-							<ul className="max-h-48 list-disc overflow-auto pl-4">
-								{summary.review.map((item, index) => (
-									<li key={`${item.opportunityId}-${index}`}>
-										{item.opportunityId} · {item.reason}
-									</li>
-								))}
-							</ul>
-						</details>
+					{pollError ? (
+						<p className="text-destructive" role="alert">
+							{pollError}
+						</p>
 					) : null}
 				</div>
 			) : null}

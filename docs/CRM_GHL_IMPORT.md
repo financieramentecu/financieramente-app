@@ -16,7 +16,13 @@ El workflow de QA se prepara en [QA · GHL abiertas → Importador CRM](https://
 
 Las filas de `opportunities` incluyen `id`, `locationId`, `pipelineStageId` y `status`. Pueden incluir `contactId`, `assignedTo`, `name`, `source`, `monetaryValue`, `createdAt`, `updatedAt`, `lastStageChangeAt` y `contact` con `id`, nombres, correo y teléfono. `nextCursor` es un arreglo de strings o números, o `null` al terminar.
 
-Cada oportunidad se identifica por subcuenta e ID. El ID de contacto vincula oportunidades de una misma persona. Repetir una página conserva los registros ya importados. Las coincidencias históricas ambiguas quedan para revisión. Los contactos sin oportunidad, notas, mensajes y archivos quedan fuera de esta carga. Las landings y el sync plano continúan usando `/api/leads/crm-sync`.
+Cada oportunidad se identifica por subcuenta e ID. El ID de contacto, el correo o el teléfono vinculan la oportunidad con un lead que ya existe, por ejemplo el de una landing. Si el mismo correo o teléfono pertenece a varios grupos de persona, la fila queda para revisión. Repetir una página conserva los registros ya importados. Las coincidencias históricas ambiguas quedan para revisión. Los contactos sin oportunidad, notas, mensajes y archivos quedan fuera de esta carga.
+
+Las landings siguen entrando por `/api/leads/crm-sync`. Las oportunidades de GHL ya no usan ese sync: las escribe el proceso en segundo plano. Un webhook de crm-sync que toque una oportunidad ya importada se rechaza para no reescribir esa carga.
+
+## Importación en segundo plano
+
+La vista previa sigue siendo una sola página. Al confirmar, el CRM crea un proceso y responde de inmediato. El servidor pide las páginas siguientes a n8n, de 50 oportunidades, hasta agotar el cursor. Cerrar el Pipeline no detiene ese proceso. Una barra temporal muestra cuántas oportunidades van de las reportadas por GHL; al volver a entrar, la barra reaparece si el proceso sigue. 3.000 oportunidades abiertas son unas 60 páginas. Si el proceso del servidor se interrumpe, la siguiente consulta reanuda desde la última página guardada. Las páginas ya escritas no se pierden.
 
 ## Configuración por ambiente en GitHub Actions
 
@@ -26,12 +32,13 @@ Crea estas entradas dentro del ambiente correspondiente en **Settings → Enviro
 |---|---|---|
 | Variable | `GHL_IMPORT_ENABLED` | `true` habilita. Si falta o vale `false`, queda apagado. |
 | Variable | `GHL_IMPORT_N8N_URL` | URL HTTPS del webhook autenticado de n8n para ese ambiente. |
-| Secret | `GHL_IMPORT_N8N_TOKEN` | Secreto compartido con n8n para la cabecera `x-ghl-import-token`. |
+| Secret | `GHL_IMPORT_N8N_TOKEN` | Secreto que el CRM envía a n8n en `x-ghl-import-token`. |
+| Secret | `GHL_IMPORT_CALLBACK_TOKEN` | Secreto distinto que n8n envía de vuelta al CRM. Si falta, el lote se rechaza. |
 | Variable | `GHL_IMPORT_LOCATION_ID` | ID de la subcuenta que el backend acepta en los lotes. |
 | Variable opcional | `GHL_IMPORT_STAGE_MAP` | JSON de ID de etapa de GHL a clave de columna de Financieramente. |
 | Secret opcional | `GHL_IMPORT_OWNER_MAP` | JSON de ID de usuario de GHL a correo del asesor activo. |
 | Secret opcional | `GHL_IMPORT_LEGACY_CONTACT_MAP` | JSON de ID de contacto a ID de oportunidad conciliado. |
 
-En n8n, asigna la credencial de cabecera al webhook y a la llamada de regreso al CRM. Usa una credencial distinta para la consulta de GHL. El webhook y la URL de regreso deben corresponder al mismo ambiente. Evita guardar el contenido de las ejecuciones con datos reales.
+En n8n, asigna `GHL_IMPORT_N8N_TOKEN` al webhook de entrada y `GHL_IMPORT_CALLBACK_TOKEN` a la llamada de regreso al CRM. No reutilices el mismo valor: n8n puede guardar las cabeceras de la ejecución. Usa otra credencial para la consulta de GHL. El webhook y la URL de regreso deben corresponder al mismo ambiente. La ruta `/webhook-test/` solo se acepta cuando `APP_ENV=qa`. Evita guardar el contenido de las ejecuciones con datos reales.
 
 Aplica la migración de Prisma y despliega la rama `qa`. Verifica la vista previa primero y concilia el volumen antes de confirmar la carga. Mantén `GHL_IMPORT_ENABLED=false` en `production` hasta la aprobación del corte.

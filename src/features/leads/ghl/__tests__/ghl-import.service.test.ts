@@ -9,8 +9,9 @@ const db = vi.hoisted(() => ({
 		create: vi.fn(),
 		update: vi.fn(),
 	},
-	leadLink: { findMany: vi.fn(), create: vi.fn() },
-	leadStageHistory: { create: vi.fn() },
+	leadLink: { findMany: vi.fn(), create: vi.fn(), upsert: vi.fn() },
+	leadStageHistory: { create: vi.fn(), findFirst: vi.fn() },
+	leadChangeHistory: { findFirst: vi.fn() },
 	leadFunnelColumn: { findMany: vi.fn() },
 	audit: vi.fn(),
 }))
@@ -60,7 +61,10 @@ describe('importGhlPage', () => {
 		db.lead.findMany.mockResolvedValue([])
 		db.lead.findFirst.mockResolvedValue(null)
 		db.leadLink.findMany.mockResolvedValue([])
+		db.leadStageHistory.findFirst.mockResolvedValue(null)
+		db.leadChangeHistory.findFirst.mockResolvedValue(null)
 		db.lead.create.mockResolvedValue({ idLead: 7 })
+		db.lead.update.mockResolvedValue({ idLead: 7 })
 	})
 
 	afterEach(() => {
@@ -145,7 +149,7 @@ describe('importGhlPage', () => {
 			}),
 		})
 		expect(db.audit).toHaveBeenCalledWith(
-			expect.objectContaining({ email: 'ghl-import@system' })
+			expect.objectContaining({ email: 'admin@example.test' })
 		)
 		expect(db.leadStageHistory.create).toHaveBeenCalledTimes(2)
 	})
@@ -204,13 +208,17 @@ describe('importGhlPage', () => {
 		expect(db.leadStageHistory.create).not.toHaveBeenCalled()
 	})
 
-	it('leaves the lead for review if there are local edits and a newer external version', async () => {
+	it('leaves the lead for review when a person edited it after the import', async () => {
 		db.lead.findUnique.mockResolvedValue({
 			idLead: 7,
 			active: true,
+			idLeadFunnelColumn: 1,
 			ghlSourceUpdatedAt: new Date(row.createdAt),
 			ghlImportedAt: new Date('2026-11-19T16:00:00Z'),
 			updatedAt: new Date('2026-11-20T01:00:00Z'),
+		})
+		db.leadStageHistory.findFirst.mockResolvedValue({
+			idLeadStageHistory: 3,
 		})
 
 		await expect(importGhlPage(batch([row]))).resolves.toMatchObject({
@@ -218,5 +226,85 @@ describe('importGhlPage', () => {
 			review: [{ opportunityId: row.id }],
 		})
 		expect(db.lead.update).not.toHaveBeenCalled()
+	})
+
+	it('reimports when only a system write moved updatedAt', async () => {
+		db.lead.findUnique.mockResolvedValue({
+			idLead: 7,
+			active: true,
+			idLeadFunnelColumn: 1,
+			ghlSourceUpdatedAt: new Date(row.createdAt),
+			ghlImportedAt: new Date('2026-11-19T16:00:00Z'),
+			updatedAt: new Date('2026-11-20T01:00:00Z'),
+		})
+
+		await expect(importGhlPage(batch([row]))).resolves.toMatchObject({
+			updated: 1,
+			review: [],
+		})
+	})
+
+	it('moves a reimport off an inactive funnel column', async () => {
+		db.lead.findUnique.mockResolvedValue({
+			idLead: 7,
+			active: true,
+			idLeadFunnelColumn: 99,
+			ghlSourceUpdatedAt: new Date('2026-01-01T00:00:00Z'),
+		})
+
+		await expect(
+			importGhlPage(batch([{ ...row, pipelineStageId: 'missing-stage' }]))
+		).resolves.toMatchObject({ updated: 1, unmappedStages: 1 })
+		expect(db.lead.update).toHaveBeenCalledWith(
+			expect.objectContaining({
+				data: expect.objectContaining({ idLeadFunnelColumn: 2 }),
+			})
+		)
+	})
+
+	it('links a landing lead that shares the email and keeps that advisor', async () => {
+		db.lead.findMany.mockImplementation(
+			async (args: {
+				where?: { externalCrmId?: unknown; OR?: unknown; idLead?: unknown }
+			}) => {
+				if (args.where?.externalCrmId) return []
+				if (args.where?.OR) return [{ idLead: 15 }]
+				if (args.where?.idLead) return [{ idLead: 15, idUser: 9 }]
+				return []
+			}
+		)
+
+		await expect(
+			importGhlPage(
+				batch([{ ...row, contact: { email: 'x@y.com', firstName: 'Ana' } }])
+			)
+		).resolves.toMatchObject({ created: 1, review: [] })
+		expect(db.lead.create).toHaveBeenCalledWith({
+			data: expect.objectContaining({ idUser: 9, email: 'x@y.com' }),
+		})
+		expect(db.leadLink.create).toHaveBeenCalledWith({
+			data: expect.objectContaining({
+				idLead: 7,
+				idRelatedLead: 15,
+				source: 'AUTO',
+			}),
+		})
+	})
+
+	it('sends two unlinked people with the same email to review', async () => {
+		db.lead.findMany.mockImplementation(
+			async (args: { where?: { externalCrmId?: unknown; OR?: unknown } }) => {
+				if (args.where?.OR) return [{ idLead: 15 }, { idLead: 16 }]
+				return []
+			}
+		)
+
+		await expect(
+			importGhlPage(batch([{ ...row, contact: { email: 'x@y.com' } }]))
+		).resolves.toMatchObject({
+			created: 0,
+			review: [{ opportunityId: row.id }],
+		})
+		expect(db.lead.create).not.toHaveBeenCalled()
 	})
 })

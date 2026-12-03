@@ -8,6 +8,7 @@ import { resolveOutcomeStatus } from '@/features/leads/lib/lead-outcome-status'
 import { resolveOwner } from '@/features/leads/services/lead-sync.service'
 import {
 	collectPersonGroupIds,
+	findPersonContactIds,
 	LeadPersonGroupError,
 	resolvePersonGroupOwner,
 } from '@/features/leads/services/lead-person-group.service'
@@ -110,7 +111,7 @@ export async function importGhlPage(
 	if (!input.preview && result.created + result.updated > 0) {
 		await logAuditEvent({
 			action: AuditAction.LEAD_GHL_IMPORT_COMPLETED,
-			email: 'ghl-import@system',
+			email: input.actorEmail,
 			details: `Página GHL: ${result.created} creadas, ${result.updated} actualizadas, ${result.review.length} por revisar`,
 		})
 	}
@@ -204,7 +205,10 @@ async function importOpportunity(
 	) {
 		return { outcome: 'unchanged' }
 	}
-	if (current?.ghlImportedAt && current.updatedAt > current.ghlImportedAt) {
+	if (
+		current?.ghlImportedAt &&
+		(await hasManualEditAfterImport(tx, current.idLead, current.ghlImportedAt))
+	) {
 		return { review: 'La oportunidad tuvo cambios locales después de importar' }
 	}
 
@@ -218,18 +222,18 @@ async function importOpportunity(
 		return { review: 'Falta configurar la etapa o la columna Sin mapear' }
 	const outcome = existing ? 'updated' : 'created'
 
-	const sibling = contactId
-		? await tx.lead.findFirst({
-				where: {
-					active: true,
-					ghlLocationId: row.locationId,
-					ghlContactId: contactId,
-					ghlOpportunityId: { not: row.id },
-				},
-				orderBy: { idLead: 'asc' },
-				select: { idLead: true },
-			})
-		: null
+	const email = row.contact?.email?.slice(0, 150) ?? null
+	const phone = row.contact?.phone?.slice(0, 30) ?? null
+	const related = await resolveRelatedLead(tx, {
+		locationId: row.locationId,
+		opportunityId: row.id,
+		contactId,
+		email,
+		phone,
+		excludeId: existing?.idLead,
+	})
+	if (related && 'review' in related) return related
+	const sibling = related
 	const ownerEmail = row.assignedTo
 		? config.owners.get(row.assignedTo)
 		: undefined
@@ -300,9 +304,17 @@ async function importOpportunity(
 		return { outcome }
 	}
 
+	const activeColumnIds = new Set(
+		[...stages.values()].map((stage) => stage.idLeadFunnelColumn)
+	)
+	const keptColumn =
+		existing?.idLeadFunnelColumn != null &&
+		activeColumnIds.has(existing.idLeadFunnelColumn)
+			? existing.idLeadFunnelColumn
+			: undefined
 	const targetStage =
 		mappedStage?.idLeadFunnelColumn ??
-		existing?.idLeadFunnelColumn ??
+		keptColumn ??
 		selectedStage?.idLeadFunnelColumn
 	if (!targetStage)
 		return { review: 'No hay etapa disponible para la oportunidad' }
@@ -313,8 +325,6 @@ async function importOpportunity(
 			row.status.toUpperCase(),
 			existing?.outcomeStatus
 		).value
-		const email = row.contact?.email?.slice(0, 150)
-		const phone = row.contact?.phone?.slice(0, 30)
 		const name = (
 			row.contact?.firstName ||
 			row.contact?.name ||
@@ -373,4 +383,64 @@ async function importOpportunity(
 		unmappedStage: !mappedStage,
 		unmappedOwner: !!row.assignedTo && mappedOwner == null,
 	}
+}
+
+async function hasManualEditAfterImport(
+	tx: Prisma.TransactionClient,
+	idLead: number,
+	importedAt: Date
+): Promise<boolean> {
+	const stageEdit = await tx.leadStageHistory.findFirst({
+		where: { idLead, source: 'MANUAL', changedAt: { gt: importedAt } },
+		select: { idLeadStageHistory: true },
+	})
+	if (stageEdit) return true
+	const fieldEdit = await tx.leadChangeHistory.findFirst({
+		where: { idLead, source: 'MANUAL', changedAt: { gt: importedAt } },
+		select: { idLeadChangeHistory: true },
+	})
+	return fieldEdit != null
+}
+
+/** One person group from the GHL contact or from email/phone. Several groups go to review. */
+async function resolveRelatedLead(
+	tx: Prisma.TransactionClient,
+	input: {
+		locationId: string
+		opportunityId: string
+		contactId: string | null
+		email: string | null
+		phone: string | null
+		excludeId?: number
+	}
+): Promise<{ idLead: number } | { review: string } | null> {
+	const ghlSibling = input.contactId
+		? await tx.lead.findFirst({
+				where: {
+					active: true,
+					ghlLocationId: input.locationId,
+					ghlContactId: input.contactId,
+					ghlOpportunityId: { not: input.opportunityId },
+				},
+				orderBy: { idLead: 'asc' },
+				select: { idLead: true },
+			})
+		: null
+	const personIds = await findPersonContactIds(
+		tx,
+		{ email: input.email, phone: input.phone },
+		input.excludeId
+	)
+	const seeds = [
+		...new Set([...(ghlSibling ? [ghlSibling.idLead] : []), ...personIds]),
+	]
+	if (seeds.length === 0) return null
+	const group = await collectPersonGroupIds([seeds[0]], tx)
+	if (seeds.some((id) => !group.includes(id))) {
+		return {
+			review: 'Hay varios grupos de persona para el mismo correo o teléfono',
+		}
+	}
+	const idLead = group.find((id) => id !== input.excludeId)
+	return idLead == null ? null : { idLead }
 }

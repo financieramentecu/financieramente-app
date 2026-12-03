@@ -11,7 +11,7 @@ from pathlib import Path
 enabled = os.environ.get("GHL_IMPORT_ENABLED") == "true"
 path = Path("/opt/financieramente/.env")
 keys = (
-    "GHL_IMPORT_N8N_URL", "GHL_IMPORT_N8N_TOKEN", "GHL_IMPORT_LOCATION_ID", "GHL_IMPORT_STAGE_MAP",
+    "GHL_IMPORT_N8N_URL", "GHL_IMPORT_N8N_TOKEN", "GHL_IMPORT_CALLBACK_TOKEN", "GHL_IMPORT_LOCATION_ID", "GHL_IMPORT_STAGE_MAP",
     "GHL_IMPORT_OWNER_MAP", "GHL_IMPORT_LEGACY_CONTACT_MAP",
 )
 ghl_keys = {"GHL_IMPORT_ENABLED", "GHL_IMPORT_TOKEN", *keys}

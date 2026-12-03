@@ -38,8 +38,19 @@ const workflowResponseSchema = z.object({
 
 export class GhlImportBodyTooLargeError extends Error {}
 
+export function isAllowedGhlImportWebhookPath(
+	pathname: string,
+	appEnv = process.env.APP_ENV
+) {
+	const pattern =
+		appEnv === 'qa'
+			? /^\/webhook(?:-test)?\/[A-Za-z0-9_-]+$/
+			: /^\/webhook\/[A-Za-z0-9_-]+$/
+	return pattern.test(pathname)
+}
+
 export function isGhlImportWorkerToken(provided: string) {
-	const configured = process.env.GHL_IMPORT_N8N_TOKEN
+	const configured = process.env.GHL_IMPORT_CALLBACK_TOKEN
 	if (!configured || !provided) return false
 	return timingSafeEqual(
 		createHash('sha256').update(configured).digest(),
@@ -88,7 +99,7 @@ function getWorkflowConfig() {
 		url.password ||
 		url.search ||
 		url.hash ||
-		!/^\/webhook(?:-test)?\/[A-Za-z0-9_-]+$/.test(url.pathname)
+		!isAllowedGhlImportWebhookPath(url.pathname)
 	) {
 		throw new GhlSourceError(
 			'La conexión de importación con n8n no está configurada',
