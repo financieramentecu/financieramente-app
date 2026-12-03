@@ -1,15 +1,10 @@
 import { NextResponse } from 'next/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { requireRole } from '@/lib/auth/require-role'
-import { AuditAction, logAuditEvent } from '@/features/auth/lib/audit-logger'
 import { UserRole } from '@/features/auth/lib/roles'
 import { importGhlPage } from '@/features/leads/ghl/ghl-import.service'
 import { POST } from '../route'
 
-vi.mock('@/features/auth/lib/audit-logger', () => ({
-	AuditAction: { LEAD_GHL_IMPORT_REQUESTED: 'LEAD_GHL_IMPORT_REQUESTED' },
-	logAuditEvent: vi.fn(),
-}))
 vi.mock('@/lib/auth/require-role', () => ({ requireRole: vi.fn() }))
 vi.mock('@/features/leads/ghl/ghl-import.service', () => ({
 	importGhlPage: vi.fn(),
@@ -141,7 +136,7 @@ describe('POST /api/leads/ghl-import', () => {
 			'GHL_IMPORT_N8N_URL',
 			'https://n8n.financieramentecu.co.example.test/webhook/qa'
 		)
-		expect((await POST(request({ mode: 'import' }))).status).toBe(503)
+		expect((await POST(request({ mode: 'preview' }))).status).toBe(503)
 		expect(client).not.toHaveBeenCalled()
 	})
 
@@ -189,23 +184,17 @@ describe('POST /api/leads/ghl-import', () => {
 		expect(importGhlPage).not.toHaveBeenCalled()
 	})
 
-	it('audits the authenticated requester on the admin path and never trusts a worker-asserted audit identity', async () => {
+	it('rejects an admin import outside the background job', async () => {
 		mockAdmin()
-		client.mockResolvedValueOnce(Response.json({ data: summary }))
-		expect((await POST(request({ mode: 'import' }))).status).toBe(200)
-		expect(logAuditEvent).toHaveBeenCalledExactlyOnceWith(
-			expect.objectContaining({
-				action: AuditAction.LEAD_GHL_IMPORT_REQUESTED,
-				email: 'admin@example.test',
-			})
-		)
+		expect((await POST(request({ mode: 'import' }))).status).toBe(400)
+		expect(client).not.toHaveBeenCalled()
 	})
 
 	it('rejects a workflow returning the same cursor instead of replaying the page', async () => {
 		mockAdmin()
 		client.mockResolvedValueOnce(Response.json({ data: summary }))
 		expect(
-			(await POST(request({ mode: 'import', cursor: summary.nextCursor })))
+			(await POST(request({ mode: 'preview', cursor: summary.nextCursor })))
 				.status
 		).toBe(502)
 	})

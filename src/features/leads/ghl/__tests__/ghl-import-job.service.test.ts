@@ -109,7 +109,8 @@ describe('ghl import job', () => {
 			}) => {
 				if (!current || current.status !== 'RUNNING') return { count: 0 }
 				if (where.OR) {
-					if (current.runnerToken !== null) return { count: 0 }
+					const stale = Date.now() - current.heartbeatAt.getTime() > 90_000
+					if (current.runnerToken !== null && !stale) return { count: 0 }
 					current.runnerToken = data.runnerToken ?? null
 					current.heartbeatAt = data.heartbeatAt ?? current.heartbeatAt
 					return { count: 1 }
@@ -169,13 +170,37 @@ describe('ghl import job', () => {
 		expect(workflow).toHaveBeenCalledOnce()
 	})
 
+	it('resumes a running import after the heartbeat goes stale', async () => {
+		current = {
+			...blankJob(),
+			runnerToken: 'old-runner',
+			heartbeatAt: new Date(Date.now() - 120_000),
+			cursor: [1, 'next'],
+			pages: 1,
+			createdCount: 50,
+			processed: 50,
+		}
+		workflow.mockResolvedValueOnce(page(10, null, 60))
+		const { getGhlImportJob } = await import('../ghl-import-job.service')
+
+		await getGhlImportJob(1)
+
+		await vi.waitFor(() => expect(current?.status).toBe('COMPLETED'))
+		expect(workflow).toHaveBeenCalledWith(
+			expect.objectContaining({ mode: 'import', cursor: [1, 'next'] })
+		)
+	})
+
 	it('keeps the saved pages when a later page fails', async () => {
 		current = blankJob()
 		const { GhlSourceError: SourceError } = await import('../ghl-source')
 		workflow
 			.mockResolvedValueOnce(page(50, [1, 'next'], 3000))
 			.mockRejectedValueOnce(
-				new SourceError('No fue posible completar la página de GHL en n8n.', 502)
+				new SourceError(
+					'No fue posible completar la página de GHL en n8n.',
+					502
+				)
 			)
 		const { runGhlImportJob } = await import('../ghl-import-job.service')
 

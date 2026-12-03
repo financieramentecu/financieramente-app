@@ -8,10 +8,12 @@ const db = vi.hoisted(() => ({
 		findFirst: vi.fn(),
 		create: vi.fn(),
 		update: vi.fn(),
+		updateMany: vi.fn(),
 	},
+	user: { findFirst: vi.fn() },
 	leadLink: { findMany: vi.fn(), create: vi.fn(), upsert: vi.fn() },
 	leadStageHistory: { create: vi.fn(), findFirst: vi.fn() },
-	leadChangeHistory: { findFirst: vi.fn() },
+	leadChangeHistory: { findFirst: vi.fn(), createMany: vi.fn() },
 	leadFunnelColumn: { findMany: vi.fn() },
 	audit: vi.fn(),
 }))
@@ -306,5 +308,46 @@ describe('importGhlPage', () => {
 			review: [{ opportunityId: row.id }],
 		})
 		expect(db.lead.create).not.toHaveBeenCalled()
+	})
+
+	it('assigns the GHL advisor when the linked landing has none', async () => {
+		vi.stubEnv('GHL_IMPORT_OWNER_MAP', '{"user-1":"advisor@example.test"}')
+		db.user.findFirst.mockResolvedValue({
+			idUser: 4,
+			name: 'Ana',
+			lastName: 'Paz',
+		})
+		db.lead.findMany.mockImplementation(
+			async (args: {
+				where?: { externalCrmId?: unknown; OR?: unknown; idLead?: unknown }
+			}) => {
+				if (args.where?.externalCrmId) return []
+				if (args.where?.idLead && args.where?.OR)
+					return [{ idLead: 15, idUser: null, user: null }]
+				if (args.where?.OR) return [{ idLead: 15 }]
+				if (args.where?.idLead) return [{ idLead: 15, idUser: null }]
+				return []
+			}
+		)
+
+		await expect(
+			importGhlPage(
+				batch([
+					{
+						...row,
+						assignedTo: 'user-1',
+						contact: { email: 'x@y.com', firstName: 'Ana' },
+					},
+				])
+			)
+		).resolves.toMatchObject({ created: 1, review: [] })
+		expect(db.lead.create).toHaveBeenCalledWith({
+			data: expect.objectContaining({ idUser: 4 }),
+		})
+		expect(db.lead.updateMany).toHaveBeenCalledWith(
+			expect.objectContaining({
+				data: expect.objectContaining({ idUser: 4 }),
+			})
+		)
 	})
 })

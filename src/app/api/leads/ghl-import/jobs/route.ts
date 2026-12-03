@@ -27,6 +27,11 @@ async function authorize() {
 	if (!guard.session.user?.email) return failure('No autorizado', 401)
 	if (!isGhlImportEnabled())
 		return failure('La importación de GHL está deshabilitada', 503)
+	if (!process.env.GHL_IMPORT_CALLBACK_TOKEN)
+		return failure(
+			'La conexión de importación con n8n no está configurada',
+			503
+		)
 	return guard.session.user.email
 }
 
@@ -40,7 +45,8 @@ export async function GET(
 	let id: number | undefined
 	if (rawId !== null) {
 		const parsed = z.coerce.number().int().positive().safeParse(rawId)
-		if (!parsed.success) return failure('Solicitud de importación inválida', 400)
+		if (!parsed.success)
+			return failure('Solicitud de importación inválida', 400)
 		id = parsed.data
 	}
 

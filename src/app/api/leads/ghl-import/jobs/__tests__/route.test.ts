@@ -25,6 +25,7 @@ describe('GHL import jobs', () => {
 	beforeEach(() => {
 		vi.resetAllMocks()
 		vi.stubEnv('GHL_IMPORT_ENABLED', 'true')
+		vi.stubEnv('GHL_IMPORT_CALLBACK_TOKEN', 'callback-worker-token')
 	})
 
 	it('starts the background import for an administrator and returns at once', async () => {
@@ -61,6 +62,28 @@ describe('GHL import jobs', () => {
 		const response = await POST()
 		expect(response.status).toBe(403)
 		expect(startGhlImportJob).not.toHaveBeenCalled()
+	})
+
+	it('refuses to start when the callback token is missing', async () => {
+		mockAdmin()
+		vi.stubEnv('GHL_IMPORT_CALLBACK_TOKEN', '')
+
+		const response = await POST()
+		expect(response.status).toBe(503)
+		expect(startGhlImportJob).not.toHaveBeenCalled()
+	})
+
+	it('rejects a viewer before reading a job', async () => {
+		vi.mocked(requireRole).mockResolvedValue({
+			ok: false,
+			response: NextResponse.json({}, { status: 403 }),
+		})
+
+		const response = await GET(
+			new Request('http://localhost/api/leads/ghl-import/jobs')
+		)
+		expect(response.status).toBe(403)
+		expect(getGhlImportJob).not.toHaveBeenCalled()
 	})
 
 	it('reads one job by id', async () => {

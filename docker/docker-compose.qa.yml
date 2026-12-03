@@ -46,6 +46,7 @@ services:
     restart: unless-stopped
     environment:
       NODE_ENV: ${NODE_ENV}
+      APP_ENV: ${APP_ENV:-}
       DATABASE_URL: ${DATABASE_URL}
       DIRECT_URL: ${DIRECT_URL}
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}

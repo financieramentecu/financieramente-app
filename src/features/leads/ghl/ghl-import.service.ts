@@ -10,6 +10,7 @@ import {
 	collectPersonGroupIds,
 	findPersonContactIds,
 	LeadPersonGroupError,
+	propagatePersonGroupOwner,
 	resolvePersonGroupOwner,
 } from '@/features/leads/services/lead-person-group.service'
 import {
@@ -250,6 +251,7 @@ async function importOpportunity(
 	if (
 		!existing &&
 		sibling &&
+		relatedOwner != null &&
 		mappedOwner != null &&
 		relatedOwner !== mappedOwner
 	) {
@@ -352,10 +354,12 @@ async function importOpportunity(
 						createdAt: row.createdAt ? new Date(row.createdAt) : importedAt,
 						originTag: row.source?.slice(0, 120) || null,
 						estimatedValue: row.monetaryValue,
-						idUser: sibling ? relatedOwner : mappedOwner,
+						idUser: sibling
+							? (relatedOwner ?? mappedOwner ?? null)
+							: mappedOwner,
 					},
 				})
-		if (!existing && sibling)
+		if (!existing && sibling) {
 			await tx.leadLink.create({
 				data: {
 					idLead: lead.idLead,
@@ -364,6 +368,16 @@ async function importOpportunity(
 					linkedAt: importedAt,
 				},
 			})
+			if (relatedOwner == null && mappedOwner != null) {
+				await propagatePersonGroupOwner(
+					tx,
+					await collectPersonGroupIds([lead.idLead, sibling.idLead], tx),
+					mappedOwner,
+					{ source: 'SYSTEM', actorLabel: 'ghl-import' },
+					importedAt
+				)
+			}
+		}
 		if (!existing || existing.idLeadFunnelColumn !== targetStage) {
 			await tx.leadStageHistory.create({
 				data: {

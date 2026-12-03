@@ -11,10 +11,7 @@ import {
 } from './ghl-import-progress'
 import { runGhlImportWorkflow } from './ghl-import-n8n'
 import { ghlCursorSchema, GhlSourceError } from './ghl-source'
-import type {
-	GhlImportCursor,
-	GhlImportJobSnapshot,
-} from './ghl-import.types'
+import type { GhlImportCursor, GhlImportJobSnapshot } from './ghl-import.types'
 
 const STALE_AFTER_MS = 90_000
 const LOCK_KEY = 48248
@@ -40,7 +37,9 @@ type JobRow = {
 
 const runners = new Set<number>()
 
-function readCursor(value: Prisma.JsonValue | null): GhlImportCursor | undefined {
+function readCursor(
+	value: Prisma.JsonValue | null
+): GhlImportCursor | undefined {
 	const parsed = ghlCursorSchema.safeParse(value)
 	return parsed.success ? parsed.data : undefined
 }
@@ -82,7 +81,11 @@ function isStale(job: JobRow): boolean {
 function schedule(jobId: number) {
 	if (runners.has(jobId)) return
 	runners.add(jobId)
-	void runGhlImportJob(jobId).finally(() => runners.delete(jobId))
+	void runGhlImportJob(jobId)
+		.catch((error: unknown) => {
+			console.error(error)
+		})
+		.finally(() => runners.delete(jobId))
 }
 
 async function claim(jobId: number, token: string): Promise<boolean> {
@@ -137,7 +140,11 @@ export async function runGhlImportJob(jobId: number): Promise<void> {
 	let cursor = readCursor(job.cursor)
 	let totals = totalsFrom(job)
 	try {
-		for (let pageIndex = job.pages; pageIndex < GHL_IMPORT_MAX_PAGES; pageIndex++) {
+		for (
+			let pageIndex = job.pages;
+			pageIndex < GHL_IMPORT_MAX_PAGES;
+			pageIndex++
+		) {
 			const beat = await prisma.ghlImportJob.updateMany({
 				where: { id: jobId, runnerToken: token, status: 'RUNNING' },
 				data: { heartbeatAt: new Date() },

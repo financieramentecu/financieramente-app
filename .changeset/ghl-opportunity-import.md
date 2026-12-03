@@ -12,6 +12,8 @@
 - La importación enlaza el lead de una landing cuando el correo o el teléfono ya existen, en lugar de abrir una segunda tarjeta.
 - Si la columna actual está inactiva, la reimportación deja la oportunidad en Sin mapear.
 - Una reimportación solo queda en revisión cuando alguien editó la oportunidad en el CRM.
+- Una landing sin asesor ya no queda en revisión: la importación le asigna el asesor de GHL.
+- La vista previa ya no puede lanzar la carga completa. Esa carga solo corre en el proceso de segundo plano.
 
 ### Técnico
 

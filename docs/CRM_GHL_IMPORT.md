@@ -18,7 +18,7 @@ Las filas de `opportunities` incluyen `id`, `locationId`, `pipelineStageId` y `s
 
 Cada oportunidad se identifica por subcuenta e ID. El ID de contacto, el correo o el teléfono vinculan la oportunidad con un lead que ya existe, por ejemplo el de una landing. Si el mismo correo o teléfono pertenece a varios grupos de persona, la fila queda para revisión. Repetir una página conserva los registros ya importados. Las coincidencias históricas ambiguas quedan para revisión. Los contactos sin oportunidad, notas, mensajes y archivos quedan fuera de esta carga.
 
-Las landings siguen entrando por `/api/leads/crm-sync`. Las oportunidades de GHL ya no usan ese sync: las escribe el proceso en segundo plano. Un webhook de crm-sync que toque una oportunidad ya importada se rechaza para no reescribir esa carga.
+Las landings siguen entrando por `/api/leads/crm-sync` con el sobre de formulario (`submissionId`, `landing` o `fields`). Ese sobre no pasa por el rechazo de oportunidades importadas. Un payload plano, sin ese sobre, sí se rechaza si el correo o el teléfono ya pertenecen a una oportunidad importada. Las oportunidades de GHL no usan ese sync: las escribe el proceso en segundo plano.
 
 ## Importación en segundo plano
 

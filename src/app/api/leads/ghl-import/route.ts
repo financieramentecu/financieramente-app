@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
-import { AuditAction, logAuditEvent } from '@/features/auth/lib/audit-logger'
 import { UserRole } from '@/features/auth/lib/roles'
 import { requireRole } from '@/lib/auth/require-role'
 import type { ApiResponse } from '@/features/shared/types/api-response.types'
@@ -27,7 +26,7 @@ import {
 
 const importPageSchema = z
 	.object({
-		mode: z.enum(['preview', 'import']),
+		mode: z.literal('preview'),
 		cursor: ghlCursorSchema.optional(),
 	})
 	.strict()
@@ -72,14 +71,6 @@ export async function POST(
 			const parsed = importPageSchema.safeParse(body)
 			if (!parsed.success)
 				return failure('Solicitud de importación inválida', 400)
-			if (parsed.data.mode === 'import') {
-				await logAuditEvent({
-					action: AuditAction.LEAD_GHL_IMPORT_REQUESTED,
-					email: actorEmail,
-					details:
-						'Solicitó importar una página de oportunidades de GHL mediante n8n',
-				})
-			}
 			const data = await runGhlImportWorkflow({ ...parsed.data, actorEmail })
 			return NextResponse.json({ data })
 		}
