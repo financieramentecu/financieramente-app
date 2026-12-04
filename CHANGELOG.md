@@ -4,6 +4,230 @@ Todos los cambios notables del proyecto se documentan en este archivo.
 
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.41.0] - 2026-12-04
+
+### Agregado
+
+- Actualización de oportunidades abiertas desde GoHighLevel en el CRM para administradores, con revisión previa, resumen de la importación y una etiqueta en las tarjetas de Pipeline.
+- La importación corre en segundo plano: se puede cerrar el Pipeline y una barra temporal muestra el avance del lote.
+
+### Corregido
+
+- La importación enlaza el lead de una landing cuando el correo o el teléfono ya existen, en lugar de abrir una segunda tarjeta.
+- Si la columna actual está inactiva, la reimportación deja la oportunidad en Sin mapear.
+- Una reimportación solo queda en revisión cuando alguien editó la oportunidad en el CRM.
+- Una landing sin asesor ya no queda en revisión: la importación le asigna el asesor de GHL.
+- La vista previa ya no puede lanzar la carga completa. Esa carga solo corre en el proceso de segundo plano.
+
+### Técnico
+
+- Endpoint dedicado y paginado para importar por subcuenta e ID de oportunidad, agrupar contactos e identificar conflictos de registros históricos.
+- `GhlImportJob` stores the cursor and counts so the server keeps importing after the browser disconnects. The CRM polls `GET /api/leads/ghl-import/jobs`.
+- Inbound ingest authenticates with `GHL_IMPORT_CALLBACK_TOKEN`. `GHL_IMPORT_N8N_TOKEN` stays on the outbound n8n call. `/webhook-test/` is accepted only when `APP_ENV=qa`.
+- A local edit is a `MANUAL` row in `LeadStageHistory` or `LeadChangeHistory` after `ghlImportedAt`. GHL opportunities are not written through `/api/leads/crm-sync`.
+
+## [1.40.0] - 2026-11-30
+
+### Agregado
+
+- El detalle del prospecto muestra las respuestas del formulario de la landing de origen, con su etiqueta. Un formulario distinto se ve sin cambiar el CRM.
+- Si una respuesta viene vacía, el detalle dice «Sin información». El 0 y el No se muestran tal cual.
+- CRM: en Actividades, las tarjetas de tareas muestran su información y los casos aparecen en las mismas columnas.
+- CRM: al hacer clic en una tarea o un caso se abre la ficha del lead con la descripción de esa actividad.
+- CRM: en la ficha del lead, cada tarea y cada caso permite leer y escribir comentarios.
+- CRM: en Actividades se puede ver todo, solo las tareas o solo los casos.
+- CRM: el árbol de jerarquía filtra Pipeline, Leads, Actividades y Reportes. Un super admin ve toda la compañía; el resto ve su equipo y puede marcar personas para ver lo de ellas y de quienes están debajo.
+- CRM: las etiquetas de las actividades (Tarea, Llamada, Reunión, Email, WhatsApp y las que agregue el equipo) se pueden crear, renombrar y desactivar desde Actividades.
+- CRM: las columnas del tablero de actividades se pueden renombrar, agregar y eliminar. Las de vencimiento siguen agrupando por fecha. Una columna nueva recibe las tarjetas que se suelten en ella. Eliminar una columna no borra las actividades.
+- CRM: el vencimiento sigue en la tarjeta de la actividad, como etiqueta con la fecha y la hora.
+- CRM: timeline de eventos por lead con notas de seguimiento.
+- CRM: tareas de seguimiento por lead con responsable y reasignación.
+- CRM: casos de soporte por lead con estado, prioridad y comentarios.
+- CRM: tarjetas de resumen del pipeline encima del tablero.
+- Creación de leads desde Pipelines con datos básicos, origen Propio y asignación automática al asesor o selección autorizada para administradores y líderes. Los contactos repetidos crean un lead independiente, relacionado automáticamente con todas sus coincidencias activas y visible en el historial de ambos lados.
+- El pipeline cuenta cada grupo de leads relacionados como una oportunidad e incorpora una tarjeta de oportunidades asociadas que permite filtrar sus registros.
+- **Formulario de origen en el prospecto:** El detalle del lead muestra las preguntas y respuestas de la landing, y conserva cada envío como una foto.
+- El historial del lead muestra cada cambio de Money Strategy y de origen. Si lo hizo el sistema, el historial dice Sistema.
+- CRM: filtro **Origen del lead** en el pipeline y en la tabla de leads. Se puede elegir uno o varios orígenes del catálogo de clientes y se ven las tarjetas que entraron por alguno de ellos.
+- Un mismo cliente que entra por otro origen queda como un lead distinto, con el mismo asesor.
+- Si los datos no coinciden, en el detalle se puede validar un origen del sistema y relacionar el lead con otro.
+- El historial del CRM muestra cuándo ingresó ese lead nuevo.
+- CRM: en Leads y en Reportes, cada fila abre o cierra el detalle del lead (etapas, tareas y casos) como un acordeón.
+- CRM: al cerrar un caso se puede indicar la fecha de cierre. Si se deja vacía, el caso se cierra hoy.
+- Capturas configurables y referente por lead, con una tarjeta por persona y selector de oportunidades relacionadas.
+- **CRM dentro de Negocios:** El menú Negocios ahora agrupa "Ver Negocios" y "CRM". La gestión de leads vive en Negocios → CRM, con la pestaña Pipeline (tablero de leads) y las pestañas Leads, Actividades y Reportes marcadas como "Próximamente". El antiguo enlace de Leads redirige al CRM.
+- **Gestionado en GHL:** El detalle de cada lead sincronizado muestra que sus datos se gestionan en GoHighLevel mientras dura la migración al CRM propio.
+- CRM: registrar llamadas, reuniones, emails y mensajes de WhatsApp en el timeline del lead, con resultado del contacto.
+- CRM: el timeline del lead muestra también los cambios de etapa del embudo (GHL, importación CSV o manual).
+- CRM: pestaña **Actividades** con las tareas propias vencidas, de hoy, próximas y completadas, y botón para completarlas.
+- CRM: tareas con tipo (tarea, llamada, reunión, email, WhatsApp) y fecha de vencimiento en hora de Bogotá.
+- CRM: recordatorio en la app cuando vence una tarea y resumen diario por email a las 7:00 a. m.
+- CRM: aviso "Sin actividad · N días" en los leads abiertos sin seguimiento reciente.
+- CRM: pestaña **Leads** con tabla de leads: búsqueda por nombre, correo, teléfono o documento; filtros por estado, etapa, etiqueta y "sin actividad"; orden por columnas y paginación.
+- CRM: exportación a CSV de los leads filtrados (abre bien en Excel).
+- CRM: vistas guardadas personales con los filtros y el orden de la tabla.
+- CRM: etiquetas de colores en los leads, visibles en la tabla y en la ficha.
+- CRM: valor estimado y probabilidad por lead, con el valor ponderado del pipeline en la tabla.
+- CRM: campos personalizados simples (texto, número, fecha o lista) en la ficha del lead.
+- CRM: diálogo **Configurar** para que los gestores administren etiquetas y campos personalizados.
+- CRM: pestaña **Reportes** con el análisis del pipeline para un rango de fechas (por defecto, los últimos 90 días).
+- CRM: indicadores de leads, ganados, tasa de cierre (ganados sobre cerrados) y conversión (ganados sobre el total).
+- CRM: embudo de conversión por etapa y tiempo promedio y mediano que pasan los leads en cada etapa.
+- CRM: leads por origen, por asesor y por equipo, con valor estimado y ponderado.
+- CRM: pronóstico del pipeline abierto por etapa con el valor ponderado (valor estimado × probabilidad).
+- Permisos de Reportes: nuevo reporte **CRM — Pipeline** para habilitarlo por categoría.
+- Un administrador puede otorgar, persona por persona, la vista de solo lectura de los estados de los leads y de los reportes del CRM. Sin ese permiso, un asesor solo ve su rama y sus subordinados.
+- **Exportar reportes del CRM:** Los reportes del pipeline se descargan en Excel y en PDF.
+- **Detalle por lead:** El reporte agrupa cada lead en su último estado. Al desacoplar, las etapas se ven en cascada dentro de ese lead. La tabla se puede ver de 10, 20, 50 o 100 filas.
+- En el detalle del lead del pipeline hay una acción **Asignar lead**. Muestra los asesores de tu jerarquía y deja elegir uno.
+- CRM: administración guarda los días de anticipación de las tareas. Con ese plazo, el asesor recibe un aviso dentro de la aplicación antes del vencimiento.
+- CRM: el día del vencimiento el aviso llega en la aplicación, con la tarea, la fecha y el acceso al detalle.
+- **Origen del lead en el CRM:** El webhook de leads guarda el origen que llega en `utm_source` y lo asigna como etiqueta del lead.
+
+### Mejorado
+
+- CRM: la ficha del lead se abre al hacer clic, con el nombre visible, y el detalle carga dentro.
+- CRM: las tarjetas de Actividades no muestran los comentarios.
+- CRM: al abrir una actividad se ve su descripción, el historial de comentarios, el campo para agregar otro y la acción para finalizarla.
+- CRM: la ficha de una actividad ya no ofrece convertir el lead a negocio. El botón de esa sección finaliza la actividad.
+- CRM: mientras cargan las actividades, las tareas, los casos y el historial se muestra un esqueleto en lugar del texto de espera.
+- CRM: en el árbol de jerarquía se lee el nombre completo de cada persona.
+- En el detalle del lead, el asesor se llama Money Strategy. Al asignarlo, los demás leads de la misma persona reciben el mismo.
+- El detalle del lead muestra los datos del CRM en el mismo panel. Se quitó la acción «Ver en CRM».
+- Las respuestas del formulario se ven en el detalle, con un estilo distinto para montos, fechas, selecciones y textos.
+- El historial del lead muestra cuándo ingresó la misma persona por otro origen.
+- CRM: en registrar actividad, tareas y casos, adjuntar un archivo usa un botón.
+- **Detalle del lead:** Dentro de Detalle, después de los datos de CRM, Tareas y Casos quedan en una pestaña. Al completar una tarea o cerrar un caso se puede dejar un comentario y adjuntar archivos. Las listas muestran primero lo más reciente. El historial muestra esas altas, cierres, comentarios y archivos.
+- En la pestaña Leads, al abrir un lead se ve la misma línea de tiempo del historial.
+- El menú de **Origen del lead** muestra más opciones de una vez, incluido Money Flow, sin quedar escondido al final de una lista corta.
+- Historial consolidado con la captura y autor de cada evento, y asignación del Money Strategy a todos los leads relacionados respetando los permisos.
+- Integraciones compatibles con los datos anteriores; las capturas existentes siguen vigentes.
+- CRM: las notificaciones abren directamente la ficha del lead en la pestaña Actividades.
+- En la tarjeta del pipeline, el origen del lead se muestra como una etiqueta de color. Cada origen conserva su propio color.
+- Quien no pertenece al árbol de asesores entra al CRM únicamente cuando se le otorga ese permiso, y no puede mover etapas, convertir leads ni exportar el CRM.
+- Al relacionar un lead ya no es obligatorio elegir un origen para hacer el match.
+- **Línea de tiempo del lead:** La pestaña Historial agrupa por día las actividades, las tareas y los cambios de etapa.
+- El correo del asesor (`ownerEmail`) es obligatorio al recibir un lead. Si no coincide con un usuario activo, el lead queda sin asesor.
+- CRM: el correo de la mañana incluye solo las tareas vencidas que siguen pendientes. Las de hoy y las próximas no se envían por correo. Las tareas completadas no generan aviso.
+- El historial del lead se lee del evento más antiguo al más reciente.
+- En el historial se pueden adjuntar imágenes y documentos. Las imágenes se amplían y los documentos se descargan.
+- **Historial del lead:** La pestaña Historial muestra la línea de tiempo de lo que ha pasado con el lead.
+- Las pantallas del dashboard, el CRM y las notificaciones hacen menos trabajo repetido al abrir, así que la plataforma responde antes sin cambiar resultados ni permisos.
+
+### Corregido
+
+- **Valor de Negocio:** El perfil Coach ya no puede modificar el Valor de Negocio de un negocio en Venta Efectuada. El campo queda en solo lectura y el servidor rechaza el cambio. Analista de Soporte, Asistente de Gerencia Operativa y Administrador conservan la edición, con la confirmación existente para el Analista de Soporte.
+- CRM: al renombrar, agregar o eliminar una columna, o al mover una tarea o un caso, aparece un aviso de que el estado se actualizó.
+- CRM: el nombre de la columna es el estado que se ve en la tarjeta y, al abrir el lead en el pipeline, en la tarea o el caso.
+- CRM: al desmarcar una persona del árbol se ocultan sus leads y los de quienes están debajo, y siguen viéndose los de las demás personas aunque no aparezcan en el árbol.
+- CRM: los roles con acceso global conservan los leads sin asignar al desmarcar personas, tanto en Pipeline como en la tabla; los roles limitados a su jerarquía siguen sin ver leads sin dueño.
+- Crear un negocio desde un lead ya no se revierte si falla el registro de esa conversión en el timeline del CRM.
+- El historial nombra la relación entre leads. El selector de Money Strategy muestra el asesor que ya tiene el lead.
+- CRM: un lead solo se puede convertir en negocio desde tu propia rama. Quien solo tiene la vista de otras ramas ya no puede convertir un lead ajeno.
+- Cambiar el Money Strategy y relacionar un lead solo lo ve un admin o quien tiene Money Strategies a cargo.
+- La lista de Money Strategy se puede buscar y solo deja elegir uno.
+- CRM: en el historial, la línea de tiempo muestra lo más reciente arriba y lo más viejo abajo.
+- CRM: al volver a una pestaña ya abierta, Pipeline, Leads, Actividades y Reportes conservan lo que ya cargaron. Tareas, casos y el historial tampoco se vacían al cambiar de sección.
+- CRM: al arrastrar un lead a otra etapa, la tarjeta se queda en la columna nueva sin recargar el tablero. Un aviso confirma si el cambio se guardó; si falla, la tarjeta vuelve a su etapa.
+- Disponibilidad de las pestañas y funciones del CRM mediante el despliegue habitual de QA a producción, sin activar parámetros adicionales por entorno.
+- Asignar un Money Strategy a un lead que no tenía asesor también lo deja en los otros leads de la misma persona.
+- Si dos leads ya están relacionados, la otra ficha muestra la relación y deja de pedir que se relacionen.
+- CRM: el pipeline deja de recargarse solo al volver a la pestaña o cuando entra un cambio de GoHighLevel. Se actualiza con el botón Actualizar o al cambiar un filtro.
+- Si el mismo cliente entra por el CRM con otro origen, queda una ficha nueva referenciada a la del formulario y conserva el Money Strategy.
+- La sesión sigue activa cuando la base de datos cierra una conexión inactiva y la vuelve a abrir.
+- Los orígenes de lead quedan en el catálogo que ya usaban los negocios. El catálogo duplicado se retiró.
+
+### Técnico
+
+- `POST /api/leads/form-submissions` accepts the n8n contract (`x-api-key`, same as crm-sync). Invalid keys (401) and rate-limited requests (429) never write to Postgres. Body validation failures within the authenticated rate limit audit `LEAD_FORM_SUBMISSION_REJECTED` without creating a lead or snapshot.
+- `lead_form_submission` stores one snapshot per `submission_id`. A known prospect only gains a snapshot. A new prospect is created in one transaction with stage source `LANDING_FORM`.
+- Concurrent submissions sharing a document, email or phone use the same prospect without creating duplicates; repeated submission IDs still reuse the stored snapshot.
+- Column save, add and remove toast the new state name. Dragging a card toasts `Estado actualizado` with the target column.
+- `listLeadTasks` and `listLeadSupportCases` return `stateLabel` from the visible activity column.
+- Migration `20261111170000_add_lead_task_comment` stores task comments.
+- `GET /api/crm/tasks?view=board` returns `{ tasks, cases }`.
+- `GET` and `POST /api/crm/activity-comments` list and add comments for a task or a case.
+- Adding a task comment appends a `TASK_COMMENTED` timeline event. A case comment appends `CASE_UPDATED` with `action: COMMENTED`. The timeline shows the comment text.
+- `GET /api/crm/tasks?view=board&owner=` narrows the activity board to advisors inside the viewer's hierarchy.
+- Pipeline, lead table, activity board and report queries accept repeated `exclude` params. The server drops those branches and their descendants, and never widens the hierarchy.
+- `npm run prisma:seed:crm-demo` assigns demo leads and tasks to existing hierarchy users so the filter can be checked.
+- Migration `20261112183000_add_lead_activity_label`: `lead_activity_label` catalogue and `lead_task.id_lead_activity_label`, seeded from `LeadTaskType` and backfilled onto existing tasks.
+- Endpoints `GET/POST /api/crm/activity-labels` and `PATCH/DELETE /api/crm/activity-labels/[id]` (`crm_tasks`). Creating a task accepts `idLeadActivityLabel`.
+- Migration `20261112190000_add_lead_activity_column`: four seeded column titles. `GET/POST /api/crm/activity-columns` and `PATCH/DELETE /api/crm/activity-columns/[code]`.
+- Migration `20261112200000_activity_column_catalogue`: `lead_activity_column.active`, plus `lead_task.column_code` and `lead_support_case.column_code` for cards dropped on a custom column.
+- `assignLeadOwner` updates every active lead that shares document, email, or phone, plus leads joined by `lead_link`, and returns `assignedLeadIds`.
+- Branch `codex/negocios-basic-crm`: models `LeadActivity`, `LeadTask`, `LeadSupportCase`, `LeadSupportCaseComment` (migrations `20261105165000`–`20261105180000`).
+- Endpoints `/api/leads/[id]/activities|tasks|cases`, `/api/crm/tasks/[id]`, `/api/crm/cases/[id]`, `/api/crm/reports/summary`; conversion audit events `CONVERTED` / `BUSINESS_LINKED`.
+- Feature flags `crm_timeline`, `crm_tasks`, `crm_cases`, `crm_conversion_audit`, `crm_imports`, `crm_reports` (default off; `LOCAL_CRM_FEATURE_FLAGS` for local development).
+- Conversion audit is written in its own transaction after the business commits. QA and production deploys do not install the CRM task-reminder or task-digest crontabs while CRM flags stay off outside development.
+- Add native lead creation with transactional origin and manual history, automatic links to all active repeated-contact matches without merging or reassigning existing leads, and write-scoped owner authorization independent of company-wide read grants.
+- Calculate scoped connected components before date, outcome and origin filters, share pipeline query parsing, and ignore stale board requests when association filters change.
+- Add CRM migrations for lead stage history, activities, tasks, support cases, saved views, tags, custom fields, task comments, activity labels, activity columns, and custom column pins (`lead_activity_column.active`, `lead_task.column_code`, `lead_support_case.column_code`).
+- `POST /api/leads/crm-sync` accepts the landing payload (`submissionId`, `landing`, `lead`, `fields`, `utm_source`) from n8n. `utm_source` is also read from the query string. A repeated `submissionId` does not write again. A new submission attaches to an existing lead by document, then email, then phone, without changing stage or CRM-owned fields, and still links the origin pivot. Snapshots live in `lead_form_submission`.
+- Migration `20261120180000_add_lead_change_history`: append-only `lead_change_history` (`OWNER` | `ORIGIN`, `SYSTEM` | `MANUAL`). The CRM timeline merges these rows with activities, stage changes, and ingress.
+- `createBusiness` validates the lead scope server-side with `isLeadWithinConversionScope` before resolving the owner or opening the transaction.
+- The CRM timeline merges active `lead_link` rows as `lead_ingress` entries on both related leads.
+- `PATCH /api/leads/:id/owner` and `POST /api/leads/:id/relation` return 403 unless the actor is `ADMIN` or has someone else in their hierarchy.
+- Money Strategy picker uses a single-value searchable select.
+- Migration `20261120143000_add_lead_client_origin`: pivot `lead_client_origin` between `lead` and the existing `client_origin` catalogue (`unique (id_lead, id_client_origin)`, soft unlink via `active=false`).
+- `utm_source` matches `client_origin.name` through the same normalization as `normalizeUtmSource`.
+- `GET /api/crm/origins` lists active `client_origin` rows for signed-in CRM users.
+- `GET /api/leads` and the lead table query accept repeated `origin` params and filter through the pivot. The table also applies them to CSV export and saved views.
+- Added `lead_link` (`AUTO` | `MANUAL`) and timeline kind `lead_ingress`.
+- Form ingest creates a second lead when the person matches and the `client_origin` is new, copying `id_user`.
+- `POST /api/leads/[id]/relation` assigns the origin, shares the advisor, and stores the link.
+- Lead timeline pages walk newest-first. The next cursor loads older events.
+- CRM subresource checks use `isLeadVisible`, which selects only the lead id.
+- Completing a task and closing a case accept an optional comment and multipart files. The comment and attachment metadata are stored on the `TASK_COMPLETED` or `CASE_UPDATED` activity. Task and case lists order by `createdAt` descending.
+- `LeadTableDetail` renders `LeadActivityTimeline` when `crm_timeline` is enabled.
+- `MultiSelect` popover max height raised from 300px to 28rem, capped by the available viewport, with a stable scrollbar gutter.
+- Add nullable capture/referrer fields and a capture catalogue through an additive migration; transactionally link contacts and enforce group ownership across native, webhook, landing and CSV ingestion.
+- No session balances, entitlement changes, automatic supersession, new environment variables or cron jobs.
+- New `/dashboard/negocios/crm` page (gated by `leads_module` flag and `permissions.leads`); `/dashboard/leads` permanently redirects there. Top-level `Leads` menu entry removed; `CRM` sub-item added under `Negocios` / `Mis Negocios`.
+- New `LeadStageHistory` model + `LeadStageChangeSource` enum (migration `20261105120000_add_lead_stage_history`), written by `crm-sync` webhook and CSV import on lead creation or funnel column change via `recordLeadStageChange()` (never throws; errors go to Sentry).
+- Migration `20261109120000_extend_lead_activity_and_task`: `LeadActivityType` += `*_LOGGED`, new enum `LeadTaskType`, `lead_task.type`, `lead_task.reminder_sent_at`, `lead.last_activity_at` (+ indexes).
+- New `requireCrmActor` guard (`src/lib/auth/require-crm-actor.ts`) and CRM command services; CRM route handlers no longer call Prisma and every CRM mutation is audited (`LEAD_ACTIVITY_*`, `LEAD_TASK_*`, `LEAD_SUPPORT_CASE_*`).
+- New endpoints: `GET /api/crm/tasks?bucket=`, `PATCH /api/crm/tasks/[id]` `reschedule` action, cron `POST /api/leads/cron/task-reminders` and `POST /api/leads/cron/task-digest` (not installed in QA/prod crontabs until CRM is enabled outside development).
+- `verifyCronSecret` extracted to `src/lib/auth/verify-cron-secret.ts` and reused by `fund-payments`.
+- Optional env `CRM_INACTIVITY_DAYS` (default 7).
+- Migration `20261110120000_add_lead_views_tags_fields` (additive): `lead.estimated_value`, `lead.probability` (CHECK 0..100), `lead.custom_field_values` (JSONB), new models `LeadTag`, `LeadTagAssignment`, `LeadCustomField`, `LeadSavedView`, enum `LeadCustomFieldType`.
+- New flags `crm_lead_table` and `crm_lead_fields` (off by default).
+- New endpoints: `GET /api/crm/leads`, `GET /api/crm/leads/export`, `GET /api/crm/stages`, `GET|POST /api/crm/views`, `PATCH|DELETE /api/crm/views/[id]`, `GET|POST /api/crm/tags`, `DELETE /api/crm/tags/[id]`, `PUT /api/leads/[id]/tags`, `GET|POST /api/crm/custom-fields`, `PATCH|DELETE /api/crm/custom-fields/[id]`, `GET|PATCH /api/leads/[id]/crm-fields`.
+- New audit actions `LEAD_TABLE_EXPORTED`, `LEAD_VIEW_*`, `LEAD_TAG_*`, `LEAD_TAGS_UPDATED`, `LEAD_CRM_FIELDS_UPDATED`, `LEAD_CUSTOM_FIELD_*`.
+- `LeadCard` and `LeadDetail` expose `tags` and `estimatedValue` (detail also `probability`); the `crm-sync` webhook never writes CRM-owned columns.
+- New endpoint `GET /api/crm/reports/pipeline?from&to&owner` behind `crm_reports` plus `canViewReport(…, 'CRM_PIPELINE')`; aggregates only (no contact fields), hierarchy-scoped through `buildLeadTableWhere`, capped at 20,000 leads (413) and 366 days.
+- New report code `CRM_PIPELINE` in `KNOWN_REPORT_DEFINITIONS` (upserted by `ensureKnownReportDefinitions`).
+- New feature folder `src/features/leads/reports/` (pure builder `buildCrmPipelineReport`, service, query schema, hook, `CrmReports` tab).
+- `CrmActor` exposes `idCategory`. No schema change.
+- Remove the environment-dependent CRM rollout gate while preserving existing role, report and record-scope authorization.
+- `POST /api/leads/:id/relation` accepts a missing `idClientOrigin` and stores a null origin on `lead_link`.
+- `GET /api/crm/reports/stage-detail` and `GET /api/crm/reports/export?format=xlsx|pdf`.
+- Timeline entries are grouped by the Bogotá calendar day.
+- `crmSyncPayloadSchema` and `formSubmissionSchema` require a non-empty `ownerEmail`. An unmatched value still stores the lead with `id_user` null.
+- `PATCH /api/leads/[id]/owner` assigns an active in-scope advisor and audits `LEAD_OWNER_ASSIGNED`.
+- `assignLeadOwner` matches unassigned leads with `idUser: null`, because Prisma `NOT: { idUser }` excludes null owners.
+- The relation panel treats either side of `lead_link` as already linked.
+- Fix the Storybook and Chromatic build by using the `server-only` mock in CRM stories.
+- `upsertLeadFromCrm` matches document, then email, then phone. A new `client_origin` writes `lead_link` with source `AUTO` and keeps the existing `id_user`.
+- `crm_notification_setting` stores anticipation days (0–30, default 1). `lead_task.advance_notified_at` claims the upcoming in-app notice; `reminder_sent_at` claims the day-of notice.
+- `GET`/`PUT /api/crm/notification-settings` (ADMIN only, `crm_tasks`). Cron `task-reminders` notifies today and the anticipation window; `task-digest` emails overdue open tasks once a day at 07:00 Bogotá.
+- In development, `next dev` runs the in-app reminder job on startup and every 15 minutes. The digest email stays on the external crontab.
+- `POST /api/leads/[id]/activities` accepts JSON or multipart (`event` + `files`) and stores attachment metadata on the activity payload.
+- `GET /api/leads/[id]/activities/[activityId]/files/[index]` streams the stored file.
+- `POST /api/leads/crm-sync` accepts `utm_source` in the JSON body or as a query parameter. The value is normalized into `lead_origin.code`, created when missing, and linked through `lead_origin_assignment`. The catalogue name is copied to `lead.origin_tag`. An inactive origin is not reactivated and does not reject the webhook.
+- Landing forms on `crm-sync` reuse the validated contract, snapshot table, UI and idempotent ingestion from #423. The existing `form-submissions` endpoint remains compatible; only the origins migration is added here. Source assignment and the snapshot commit together.
+- `GET /api/leads/[id]/stage-history` derives stage stays from `lead_stage_history` via `buildStageStays`.
+- Prisma SQL logging in development is opt-in via `PRISMA_LOG_QUERIES=1`.
+- Flagsmith identity and environment reads are deduped per request with `React.cache`.
+- CRM stage-detail loads in parallel with the pipeline report, using the same server default range until the user applies dates.
+- Notification list and SSE open once the session user id is known.
+- Dashboard middleware no longer logs every request and its cookie names.
+- Prisma connection-close noise from Neon (`kind: Closed`, SQLSTATE `57P01`) is not printed.
+- Session revalidation retries once on `P1001` and `P1017`.
+- In development, a Neon database gets a keepalive query so the compute does not suspend while the dev server is open.
+- Added nullable unique `client_origin.code` and copied `lead_origin` rows into `client_origin` without changing existing name, description, or status.
+- Copied `lead_origin_assignment` into `lead_client_origin` with `ON CONFLICT DO NOTHING`, then dropped `lead_origin` and `lead_origin_assignment`.
+
 ## [1.39.0] - 2026-11-11
 
 ### Agregado

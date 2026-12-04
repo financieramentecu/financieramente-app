@@ -47,6 +47,7 @@ vi.mock('@/lib/prisma', () => ({
 			findFirst: vi.fn(),
 		},
 		lead: {
+			findFirst: vi.fn(),
 			findUnique: vi.fn(),
 			findMany: vi.fn(),
 			upsert: vi.fn(),
@@ -238,6 +239,26 @@ describe('upsertLeadFromCrm', () => {
 		vi.mocked(prisma.lead.findMany).mockResolvedValue([])
 	})
 
+
+	it('rejects the old webhook once the existing record has been claimed by the GHL importer', async () => {
+		vi.mocked(prisma.lead.findUnique).mockResolvedValue(
+			makeExistingLead({ ghlOpportunityId: 'ghl-1' }) as never
+		)
+
+		await expect(upsertLeadFromCrm({ externalCrmId: 'crm-1', statusKey: '__unmapped__' })).rejects.toThrow(
+			'La oportunidad se gestiona localmente en Financieramente'
+		)
+		expect(prisma.lead.upsert).not.toHaveBeenCalled()
+	})
+
+	it('rejects duplicate creation from an old contact-level webhook for an imported opportunity', async () => {
+		vi.mocked(prisma.lead.findFirst).mockResolvedValueOnce({ ghlOpportunityId: 'ghl-1' } as never)
+
+		await expect(upsertLeadFromCrm({ externalCrmId: 'ghl-contact-contact-1', statusKey: '__unmapped__' })).rejects.toThrow(
+			'La oportunidad se gestiona localmente en Financieramente'
+		)
+		expect(prisma.lead.upsert).not.toHaveBeenCalled()
+	})
 	it('creates a lead and logs LEAD_CREATED when it did not previously exist', async () => {
 		vi.mocked(prisma.lead.findUnique).mockResolvedValue(null)
 
