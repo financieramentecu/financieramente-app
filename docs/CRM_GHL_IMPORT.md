@@ -26,19 +26,19 @@ La vista previa sigue siendo una sola página. Al confirmar, el CRM crea un proc
 
 ## Configuración por ambiente en GitHub Actions
 
-Crea estas entradas dentro del ambiente correspondiente en **Settings → Environments**.
+Crea estas entradas a nivel de repositorio en **Settings → Secrets and variables → Actions**. Cada nombre termina en `_QA` o `_PROD`: `deploy-qa.yml` solo lee `_QA` y `deploy-prod.yml` solo lee `_PROD`. No hay respaldo a nombres sin sufijo. En el servidor la aplicación recibe la variable sin sufijo.
 
 | Tipo | Nombre | Valor |
 |---|---|---|
-| Variable | `GHL_IMPORT_ENABLED` | `true` habilita. Si falta o vale `false`, queda apagado. |
-| Variable | `GHL_IMPORT_N8N_URL` | URL HTTPS del webhook autenticado de n8n para ese ambiente. |
-| Secret | `GHL_IMPORT_N8N_TOKEN` | Secreto que el CRM envía a n8n en `x-ghl-import-token`. |
-| Secret | `GHL_IMPORT_CALLBACK_TOKEN` | Secreto distinto que n8n envía de vuelta al CRM. Si falta, el lote se rechaza. |
-| Variable | `GHL_IMPORT_LOCATION_ID` | ID de la subcuenta que el backend acepta en los lotes. |
-| Variable opcional | `GHL_IMPORT_STAGE_MAP` | JSON de ID de etapa de GHL a clave de columna de Financieramente. |
-| Secret opcional | `GHL_IMPORT_OWNER_MAP` | JSON de ID de usuario de GHL a correo del asesor activo. |
-| Secret opcional | `GHL_IMPORT_LEGACY_CONTACT_MAP` | JSON de ID de contacto a ID de oportunidad conciliado. |
+| Variable | `GHL_IMPORT_ENABLED_<AMBIENTE>` | `true` habilita. Si falta o vale `false`, queda apagado. |
+| Variable | `GHL_IMPORT_N8N_URL_<AMBIENTE>` | URL HTTPS del webhook autenticado de n8n para ese ambiente. |
+| Secret | `GHL_IMPORT_N8N_TOKEN_<AMBIENTE>` | Secreto que el CRM envía a n8n en `x-ghl-import-token`. |
+| Secret | `GHL_IMPORT_CALLBACK_TOKEN_<AMBIENTE>` | Secreto distinto que n8n envía de vuelta al CRM. Si falta, el lote se rechaza. |
+| Variable | `GHL_IMPORT_LOCATION_ID_<AMBIENTE>` | ID de la subcuenta que el backend acepta en los lotes. |
+| Variable opcional | `GHL_IMPORT_STAGE_MAP_<AMBIENTE>` | JSON de ID de etapa de GHL a clave de columna de Financieramente. |
+| Secret opcional | `GHL_IMPORT_OWNER_MAP_<AMBIENTE>` | JSON de ID de usuario de GHL a correo del asesor activo. |
+| Secret opcional | `GHL_IMPORT_LEGACY_CONTACT_MAP_<AMBIENTE>` | JSON de ID de contacto a ID de oportunidad conciliado. |
 
 En n8n, asigna `GHL_IMPORT_N8N_TOKEN` al webhook de entrada y `GHL_IMPORT_CALLBACK_TOKEN` a la llamada de regreso al CRM. No reutilices el mismo valor: n8n puede guardar las cabeceras de la ejecución. Usa otra credencial para la consulta de GHL. El webhook y la URL de regreso deben corresponder al mismo ambiente. La ruta `/webhook-test/` solo se acepta cuando `APP_ENV=qa`. Evita guardar el contenido de las ejecuciones con datos reales.
 
-Aplica la migración de Prisma y despliega la rama `qa`. Verifica la vista previa primero y concilia el volumen antes de confirmar la carga. Mantén `GHL_IMPORT_ENABLED=false` en `production` hasta la aprobación del corte.
+Aplica la migración de Prisma y despliega la rama `qa`. Verifica la vista previa primero y concilia el volumen antes de confirmar la carga. Mantén `GHL_IMPORT_ENABLED_PROD=false` hasta la aprobación del corte.
