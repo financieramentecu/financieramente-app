@@ -141,6 +141,17 @@ describe('LeadCard — inactivity', () => {
 	})
 })
 
+it('labels an imported lead independently of its origin', () => {
+	const { rerender } = render(
+		<LeadCard lead={buildLead({ importedFromGhl: true })} />
+	)
+	expect(screen.getByText('Importado de GHL')).toBeInTheDocument()
+	expect(screen.getByText('facebook')).toBeInTheDocument()
+
+	rerender(<LeadCard lead={buildLead({ originTag: 'GHL' })} />)
+	expect(screen.queryByText('Importado de GHL')).not.toBeInTheDocument()
+})
+
 describe('LeadCard — grouped captures', () => {
 	it('opens only the selected opportunity and retains both capture options', () => {
 		const onClick = vi.fn()
@@ -158,6 +169,7 @@ describe('LeadCard — grouped captures', () => {
 		}
 		const captures = [capture, second].map((item, index) => ({
 			idLead: index + 1,
+			importedFromGhl: index === 1,
 			capture: item,
 			referrerName: 'María',
 			originTag: 'Propio',
@@ -177,6 +189,10 @@ describe('LeadCard — grouped captures', () => {
 		)
 		expect(onClick).toHaveBeenCalledExactlyOnceWith(2)
 		expect(screen.getAllByRole('option')).toHaveLength(2)
+		expect(screen.getByText('Incluye oportunidad de GHL')).toBeInTheDocument()
+		expect(
+			screen.getByRole('option', { name: 'Programa · #2 · Importado de GHL' })
+		).toBeInTheDocument()
 		expect(screen.getByText('Referido por: María')).toBeInTheDocument()
 		expect(captures.every((item) => item.capture.status)).toBe(true)
 	})

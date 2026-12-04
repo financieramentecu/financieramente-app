@@ -247,7 +247,7 @@ export function LeadDetailSheet({
 		[lead.name, lead.lastName].filter(Boolean).join(' ') || 'Sin nombre'
 	// GHL stays the source of truth during the CRM migration: synced fields are read-only here
 	const isGhlManaged = Boolean(
-		lead.externalCrmId && lead.externalCrmId.trim() !== ''
+		!lead.importedFromGhl && lead.externalCrmId && lead.externalCrmId.trim() !== ''
 	)
 	const isConverted = lead.idBusiness != null
 	const hasOwner = lead.idUser != null

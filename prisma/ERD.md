@@ -11,7 +11,8 @@ Sistema: Financieramente — liquidación de comisiones.
 - `AccountTokenType`: `ACTIVATION` | `RESET` (en `account_token.type`).
 - `LeadOutcomeStatus`: `OPEN` | `WON` | `LOST` | `ABANDONED` (en `lead.outcome_status`, `@default(OPEN)`, `NOT NULL`). `WON` es terminal: ver nota bajo "Índices y convenciones".
 - `DocumentDataType`: `NUMERIC` | `ALPHANUMERIC` (en `document_type.data_type`).
-- `LeadStageChangeSource`: `CRM_SYNC` | `CSV_IMPORT` | `MANUAL` | `LANDING_FORM` (en `lead_stage_history.source`). `LANDING_FORM` es el alta de un prospecto que llega por el formulario de una landing.
+- `LeadStageChangeSource`: `GHL_IMPORT` | `CRM_SYNC` | `CSV_IMPORT` | `MANUAL` | `LANDING_FORM` (en `lead_stage_history.source`). `LANDING_FORM` es el alta de un prospecto que llega por el formulario de una landing. `GHL_IMPORT` es la carga de oportunidades abiertas.
+- `GhlImportJobStatus`: `RUNNING` | `COMPLETED` | `FAILED` (en `ghl_import_job.status`). Solo puede haber una fila `RUNNING`.
 - `LeadActivityType`: `NOTE_ADDED` | `CALL_LOGGED` | `MEETING_LOGGED` | `EMAIL_LOGGED` | `WHATSAPP_LOGGED` | `TASK_CREATED` | `TASK_COMPLETED` | `TASK_REASSIGNED` | `TASK_COMMENTED` | `CONVERTED` | `BUSINESS_LINKED` | `CASE_OPENED` | `CASE_UPDATED` (en `lead_activity.type`). `TASK_COMMENTED` registra un comentario de tarea; un comentario de caso sigue siendo `CASE_UPDATED` con `action: COMMENTED`.
 - `LeadLinkSource`: `AUTO` | `MANUAL` (en `lead_link.source`). `AUTO` lo escribe el formulario cuando la persona ya existe y el origen es otro. `MANUAL` lo escribe quien valida el origen en el detalle.
 - `LeadChangeKind`: `OWNER` | `ORIGIN` (en `lead_change_history.kind`).
@@ -800,6 +801,27 @@ erDiagram
         datetime created_at
         datetime updated_at
     }
+
+    GhlImportJob {
+        int id_ghl_import_job PK
+        enum status
+        string actor_email
+        json cursor
+        int created_count
+        int updated_count
+        int unchanged_count
+        int review_count
+        int unmapped_stages
+        int unmapped_owners
+        int processed
+        int total
+        int pages
+        string error
+        string runner_token
+        datetime started_at
+        datetime heartbeat_at
+        datetime finished_at
+    }
 ```
 
 ## Leyenda de cardinalidad (Mermaid)
@@ -861,3 +883,4 @@ erDiagram
 - **Origen del lead** (migración `20261120143000_add_lead_client_origin`): el catálogo es `client_origin`, el mismo de los negocios. `lead_client_origin` es la pivote `(id_lead, id_client_origin)` única. El `utm_source` se compara con el nombre normalizado (minúsculas, sin acentos, espacios y guiones como `_`): `Money Strategy` y `money_strategy` son el mismo origen. Si no existe, el webhook crea la fila en `client_origin` y no reactiva una con `status = false`. Repetir el par refresca `last_seen_at`; quitar el vínculo pone `active = false`. El filtro de la tabla de leads lee esta pivote. El nombre se copia a `lead.origin_tag` para la tarjeta.
 - **Foto de formulario** (migración `20261119145000_add_lead_form_submission`, COM-247): `lead_form_submission` es de solo inserción. `submission_id` único evita duplicar un reintento. `fields` guarda la etiqueta, el tipo y el valor en el orden recibido (`text | number | date | select`). Un `submission_id` nuevo sobre un prospecto ya encontrado por documento, correo o teléfono, con el mismo origen, agrega otra foto y no reescribe las anteriores ni la etapa, el valor, la probabilidad ni las etiquetas del CRM. Si el origen es otro, se crea un segundo lead.
 - **Misma persona, otro origen** (migración `20261120160000_add_lead_link`): `lead_link` une el lead nuevo (`id_lead`) con el lead ya conocido (`id_related_lead`). `CHECK (id_lead <> id_related_lead)`. El par es único. `active = false` desvincula; no hay borrado físico. El asesor se copia para que ambos tengan el mismo `id_user`. El timeline mezcla estas filas como ingreso de lead. Al convertir, el cliente sigue siendo único por documento.
+- **Importación GHL en segundo plano** (migración `20261203180000_add_ghl_import_job`): `ghl_import_job` guarda el cursor y los conteos de una carga. No tiene FK: es el proceso, no un lead. `status = RUNNING | COMPLETED | FAILED`. El índice único parcial `ghl_import_job_one_running` (`UNIQUE((1)) WHERE status = 'RUNNING'`) solo está en el SQL; Prisma no declara índices parciales. Cerrar el CRM no borra la fila. Un proceso caído se reanuda desde `cursor` cuando el latido tiene más de 90 segundos.

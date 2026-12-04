@@ -37,7 +37,8 @@ vi.mock('@/lib/prisma', () => ({
 	},
 }))
 
-vi.mock('@/features/leads/services/lead-person-group.service', () => ({
+vi.mock('@/features/leads/services/lead-person-group.service', async (importOriginal) => ({
+	...(await importOriginal<typeof import('@/features/leads/services/lead-person-group.service')>()),
 	findPersonContactIds: vi.fn(),
 	collectPersonGroupIds: vi.fn(),
 	resolvePersonGroupOwner: vi.fn(),

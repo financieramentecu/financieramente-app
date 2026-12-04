@@ -7,6 +7,8 @@ import { getLeadBoard } from '@/features/leads/services/lead-board.service'
 import { getLeadForConversion } from '@/features/leads/services/lead-conversion.service'
 import { deleteLead } from '@/features/leads/services/lead-admin.service'
 
+vi.mock('server-only', () => ({}))
+
 vi.mock('@/lib/prisma', () => {
 	const db = {
 		leadFunnelColumn: {

@@ -61,6 +61,7 @@ jobs:
 
   deploy:
     name: Deploy to QA
+    environment: qa
     runs-on: ubuntu-latest
     needs: build-and-push
 
@@ -92,7 +93,17 @@ jobs:
 
       - name: Deploy application
         uses: appleboy/ssh-action@v1.0.3
+        env:
+          GHL_IMPORT_ENABLED: ${{ vars.GHL_IMPORT_ENABLED }}
+          GHL_IMPORT_N8N_URL: ${{ vars.GHL_IMPORT_N8N_URL }}
+          GHL_IMPORT_N8N_TOKEN: ${{ secrets.GHL_IMPORT_N8N_TOKEN }}
+          GHL_IMPORT_CALLBACK_TOKEN: ${{ secrets.GHL_IMPORT_CALLBACK_TOKEN }}
+          GHL_IMPORT_LOCATION_ID: ${{ vars.GHL_IMPORT_LOCATION_ID || vars.GHL_IMPORT_LOCATION_ID_QA }}
+          GHL_IMPORT_STAGE_MAP: ${{ vars.GHL_IMPORT_STAGE_MAP || vars.GHL_IMPORT_STAGE_MAP_QA }}
+          GHL_IMPORT_OWNER_MAP: ${{ secrets.GHL_IMPORT_OWNER_MAP || secrets.GHL_IMPORT_OWNER_MAP_QA }}
+          GHL_IMPORT_LEGACY_CONTACT_MAP: ${{ secrets.GHL_IMPORT_LEGACY_CONTACT_MAP || secrets.GHL_IMPORT_LEGACY_CONTACT_MAP_QA }}
         with:
+          envs: GHL_IMPORT_ENABLED,GHL_IMPORT_N8N_URL,GHL_IMPORT_N8N_TOKEN,GHL_IMPORT_CALLBACK_TOKEN,GHL_IMPORT_LOCATION_ID,GHL_IMPORT_STAGE_MAP,GHL_IMPORT_OWNER_MAP,GHL_IMPORT_LEGACY_CONTACT_MAP
           host: ${{ secrets.QA_DROPLET_IP }}
           username: root
           key: ${{ secrets.SSH_PRIVATE_KEY }}
@@ -114,6 +125,8 @@ jobs:
             print(urllib.parse.quote(os.environ["PASSWORD"], safe=''))
             PYCODE
             )
+            previous_umask=$(umask)
+            umask 077
             cat > /opt/financieramente/.env << 'ENVEOF'
             NODE_ENV=production
             APP_ENV=qa
@@ -147,7 +160,9 @@ jobs:
             ENVEOF
             sed -i "s#__ENCODED_PASSWORD__#${ENCODED_PASSWORD}#g" /opt/financieramente/.env
 
-            cp /opt/financieramente/.env /opt/financieramente/docker/.env
+            sh /opt/financieramente/docker/configure-ghl-import.sh
+            unset GHL_IMPORT_ENABLED GHL_IMPORT_N8N_URL GHL_IMPORT_N8N_TOKEN GHL_IMPORT_CALLBACK_TOKEN GHL_IMPORT_LOCATION_ID GHL_IMPORT_STAGE_MAP GHL_IMPORT_OWNER_MAP GHL_IMPORT_LEGACY_CONTACT_MAP
+            umask "$previous_umask"
 
             cd /opt/financieramente
 
