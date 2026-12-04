@@ -4,7 +4,7 @@ import * as React from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { canManageCrm } from '@/features/leads/crm/crm-policy'
-import { isWriteBypassRole } from '@/features/auth/lib/roles'
+import { isWriteBypassRole, UserRole } from '@/features/auth/lib/roles'
 import { LeadsBoard } from '@/features/leads/components/leads-board'
 import { ActivitiesAgenda } from '@/features/leads/agenda/activities-agenda'
 import { LeadsTable } from '@/features/leads/table/leads-table'
@@ -23,7 +23,7 @@ import { CrmHierarchyShell } from '@/features/leads/components/crm-hierarchy-she
 import type { ActivityFocus } from '@/features/leads/agenda/agenda.types'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/features/shared/ui/tabs'
 
-export function CrmTabs() {
+export function CrmTabs({ ghlImportEnabled = false }: { ghlImportEnabled?: boolean }) {
 	const searchParams = useSearchParams()
 	const { data: session } = useSession()
 	const tabs = resolveCrmTabs((flag: FeatureFlag) => isFlagEnabled(flag))
@@ -43,6 +43,7 @@ export function CrmTabs() {
 	const sheet = useLeadDetailSheet()
 	const [activityFocus, setActivityFocus] = React.useState<ActivityFocus | null>(null)
 	const [activityRevision, setActivityRevision] = React.useState(0)
+	const [ghlRevision, setGhlRevision] = React.useState(0)
 	const deepLinkLead = parseLeadParam(searchParams.get('lead'))
 	const { openLead } = sheet
 
@@ -64,11 +65,18 @@ export function CrmTabs() {
 					))}
 				</TabsList>
 				<TabsContent value="pipeline" forceMount hidden={activeTab !== 'pipeline'}>
-					{visitedTabs.includes('pipeline') && <LeadsBoard canMove={canManage} />}
+					{visitedTabs.includes('pipeline') && (
+						<LeadsBoard
+							canMove={canManage}
+							canImportGhl={ghlImportEnabled && session?.user?.role === UserRole.ADMIN}
+							onGhlImported={() => setGhlRevision((value) => value + 1)}
+						/>
+					)}
 				</TabsContent>
 				<TabsContent value="leads" forceMount hidden={activeTab !== 'leads'}>
 					{visitedTabs.includes('leads') && (
 						<LeadsTable
+							refreshKey={ghlRevision}
 							onOpenLead={(idLead) => void openLead(idLead)}
 							fieldsEnabled={isFlagEnabled('crm_lead_fields')}
 							canConfigure={canManage}
