@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
-import { UserRole } from '@/features/auth/lib/roles'
-import { requireRole } from '@/lib/auth/require-role'
+import { requirePermission } from '@/features/access-control/services/require-permission'
 import type { ApiResponse } from '@/features/shared/types/api-response.types'
 import {
 	GHL_IMPORT_TOKEN_HEADER,
@@ -45,7 +44,7 @@ export async function POST(
 		if (!isGhlImportWorkerToken(workerToken))
 			return failure('No autorizado', 401)
 	} else {
-		const guard = await requireRole([UserRole.ADMIN])
+		const guard = await requirePermission('leads.importar_ghl')
 		if (!guard.ok) {
 			const status = guard.response.status
 			return failure(status === 401 ? 'No autorizado' : 'Sin permisos', status)
