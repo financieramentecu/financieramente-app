@@ -207,6 +207,19 @@ describe('middleware /api/* decode-only gate [TM] (F1)', () => {
 			await expectUnauthorized(await run(request(path, { method })))
 		})
 
+		it('only forwards an enabled GHL worker request with its header to the exact POST handler', async () => {
+			const path = '/api/leads/ghl-import'
+			const headers = { 'x-ghl-import-token': 'worker-token' }
+			vi.stubEnv('GHL_IMPORT_ENABLED', 'false')
+			await expectUnauthorized(await run(request(path, { method: 'POST', headers })))
+
+			vi.stubEnv('GHL_IMPORT_ENABLED', 'true')
+			await expectUnauthorized(await run(request(path, { method: 'POST' })))
+			await expectUnauthorized(await run(request(path, { method: 'GET', headers })))
+			await expectUnauthorized(await run(request(`${path}/other`, { method: 'POST', headers })))
+			expectUntouched(await run(request(path, { method: 'POST', headers })))
+		})
+
 		it('x-api-key does not bypass the gate outside crm-sync', async () => {
 			await expectUnauthorized(
 				await run(

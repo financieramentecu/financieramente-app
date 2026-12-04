@@ -75,6 +75,7 @@ const ROWS: Readonly<Record<string, string>> = {
 	'leads.configurar_avisos': 'Y - - - - -', // legacy: only ADMIN sets task notice days
 	'leads.configurar_crm': 'Y Y Y Y - -', // legacy: every CRM manager configures fields, tags and activity columns
 	'leads.exportar': 'Y Y Y Y - -', // legacy: every CRM manager exports; read-only grants never do
+	'leads.importar_ghl': 'Y - - - - -', // legacy: only ADMIN imports GHL opportunities
 	'leads.gestionar_capturas': 'Y - - - - -', // legacy: only ADMIN manages lead captures
 
 	'carga.masiva': 'Y - - - - -', // S6: only ADMIN by default

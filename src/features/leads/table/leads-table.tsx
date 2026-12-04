@@ -132,6 +132,7 @@ export function LeadsTable({
 	fieldsEnabled,
 	canConfigure = false,
 	canExport = true,
+	refreshKey = 0,
 }: {
 	onOpenLead: (idLead: number) => void
 	fieldsEnabled: boolean
@@ -139,9 +140,10 @@ export function LeadsTable({
 	canConfigure?: boolean
 	/** Read-only viewers outside the sales tree can see the table, not download it. */
 	canExport?: boolean
+	refreshKey?: number
 }) {
 	const { query, state, updateFilters, goToPage, toggleSort, replaceQuery } =
-		useLeadTable()
+		useLeadTable(refreshKey)
 	const hierarchy = useCrmHierarchyFilter()
 	const excludeKey = hierarchy.excludedOwnerIds.join(',')
 	const [search, setSearch] = useState(query.q ?? '')

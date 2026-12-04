@@ -57,6 +57,7 @@ const HOLDERS: Readonly<Record<string, readonly UserRole[]>> = {
 	'distribuciones.ver': [ADMIN, ASISTENTE, ANALISTA, AGENTE, CONSULTOR],
 	'calculadora.usar': [ADMIN, ASISTENTE, ANALISTA, AGENTE, CONSULTOR],
 	// carga, reportes
+	'leads.importar_ghl': [ADMIN], // GHL open-opportunity import (COM-248)
 	'carga.masiva': [ADMIN], // S6
 	'carga.ver_todos': [ADMIN],
 	'reportes.exportar': [ADMIN, ASISTENTE, ANALISTA, AGENTE],
