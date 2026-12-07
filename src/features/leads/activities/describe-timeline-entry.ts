@@ -46,6 +46,7 @@ const CASE_STATUS_LABELS: Record<string, string> = {
 
 const STAGE_SOURCE_LABELS: Partial<Record<TimelineStageDto['source'], string>> = {
 	CSV_IMPORT: 'Importación CSV',
+	GHL_IMPORT: 'Importación GHL',
 }
 
 export function timelineEntryKey(entry: TimelineEntryDto): string {

@@ -22,6 +22,13 @@ import {
 	LeadCaptureValidationError,
 } from '@/features/leads/captures/lead-capture.service'
 
+export class LeadAlreadyImportedFromGhlError extends LeadPersonGroupError {
+	constructor() {
+		super()
+		this.message = 'La oportunidad se gestiona localmente en Financieramente'
+	}
+}
+
 const FALLBACK_STATUS_KEY = '__unmapped__'
 
 /**
@@ -101,6 +108,18 @@ export async function upsertLeadFromCrm(
 				const existing = await tx.lead.findUnique({
 					where: { externalCrmId: payload.externalCrmId },
 				})
+				const ghlReference = payload.externalCrmId.replace(/^ghl-(contact|opportunity)-/, '')
+				const imported = !existing && await tx.lead.findFirst({
+					where: {
+						ghlOpportunityId: { not: null },
+						OR: [{ ghlOpportunityId: ghlReference }, { ghlContactId: ghlReference }],
+					},
+					select: { ghlOpportunityId: true },
+				})
+				if (existing?.ghlOpportunityId || (imported && imported.ghlOpportunityId)) {
+					throw new LeadAlreadyImportedFromGhlError()
+				}
+
 				if (
 					existing?.idLeadCapture != null &&
 					payload.idLeadCapture != null &&
@@ -160,6 +179,13 @@ export async function upsertLeadFromCrm(
 					[...currentGroup, ...matches],
 					tx
 				)
+				if (groupIds.length > 1) {
+					const migratedMember = await tx.lead.findFirst({
+						where: { idLead: { in: groupIds }, ghlOpportunityId: { not: null } },
+						select: { ghlOpportunityId: true },
+					})
+					if (migratedMember?.ghlOpportunityId) throw new LeadAlreadyImportedFromGhlError()
+				}
 				const ownerToStore = await resolvePersonGroupOwner(tx, groupIds, {
 					manageableUserIds: [],
 					...(typeof resolvedOwnerId === 'number'

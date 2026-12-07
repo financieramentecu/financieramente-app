@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
+import { isGhlImportEnabled } from '@/features/leads/ghl/ghl-source'
 import { buildLeadListWhere } from '@/features/leads/lib/build-lead-list-where'
 import { parseStoredFormFields } from '@/features/leads/lib/parse-stored-form-fields'
 import {
@@ -43,6 +44,7 @@ export async function getLeadBoard(
 	viewer: LeadViewer,
 	options: LeadBoardOptions = {}
 ): Promise<LeadBoardColumn[]> {
+	const showGhlImport = isGhlImportEnabled()
 	const { graphWhere, filteredWhere } = await resolveLeadPipelineScope(
 		viewer,
 		options
@@ -66,6 +68,7 @@ export async function getLeadBoard(
 			where,
 			select: {
 				idLead: true,
+				ghlOpportunityId: showGhlImport,
 				capture: {
 					select: {
 						idLeadCapture: true,
@@ -152,6 +155,7 @@ export async function getLeadBoard(
 				personKey: Math.min(...group),
 				captures: members.map((member) => ({
 					idLead: member.idLead,
+					...(member.ghlOpportunityId ? { importedFromGhl: true } : {}),
 					capture: member.capture ?? null,
 					referrerName: member.referrerName ?? null,
 					originTag: member.originTag,
@@ -174,6 +178,7 @@ export async function getLeadBoard(
 			.filter((lead) => lead.idLeadFunnelColumn === column.idLeadFunnelColumn)
 			.map((lead) => ({
 				idLead: lead.idLead,
+				...(lead.ghlOpportunityId ? { importedFromGhl: true } : {}),
 				capture: lead.capture ?? null,
 				referrerName: lead.referrerName ?? null,
 				personKey: lead.personKey,
@@ -327,6 +332,7 @@ export async function getLeadDetail(
 		firstReferrerName: first?.referrerName ?? null,
 		idLead: lead.idLead,
 		externalCrmId: lead.externalCrmId,
+		importedFromGhl: Boolean(lead.ghlOpportunityId),
 		capture: lead.capture ?? null,
 		referrerName: lead.referrerName ?? null,
 		personKey: Math.min(...group),

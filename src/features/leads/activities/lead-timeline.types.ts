@@ -26,7 +26,7 @@ export type TimelineStageDto = TimelineSourceContext & {
 	actorName: string | null
 	fromColumnName: string | null
 	toColumnName: string
-	source: 'CRM_SYNC' | 'CSV_IMPORT' | 'MANUAL' | 'LANDING_FORM'
+	source: 'CRM_SYNC' | 'CSV_IMPORT' | 'MANUAL' | 'LANDING_FORM' | 'GHL_IMPORT'
 }
 
 export type TimelineChangeDto = TimelineSourceContext & {

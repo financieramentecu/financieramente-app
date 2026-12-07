@@ -1006,6 +1006,11 @@ model LeadCapture {
 model Lead {
   idLead             Int                 @id @default(autoincrement()) @map("id_lead")
   externalCrmId      String?             @unique @map("external_crm_id") @db.VarChar(150)
+  ghlLocationId      String?             @map("ghl_location_id") @db.VarChar(150)
+  ghlContactId       String?             @map("ghl_contact_id") @db.VarChar(150)
+  ghlOpportunityId   String?             @map("ghl_opportunity_id") @db.VarChar(150)
+  ghlSourceUpdatedAt DateTime?           @map("ghl_source_updated_at")
+  ghlImportedAt      DateTime?           @map("ghl_imported_at")
   name               String?             @db.VarChar(200)
   lastName           String?             @map("last_name") @db.VarChar(200)
   email              String?             @db.VarChar(150)
@@ -1048,10 +1053,44 @@ model Lead {
   @@index([idLeadCapture])
   @@index([outcomeStatus, createdAt])
   @@index([outcomeStatus, lastActivityAt])
+  @@unique([ghlOpportunityId, ghlLocationId])
+  @@index([ghlContactId, ghlLocationId])
   @@map("lead")
 }
 
+enum GhlImportJobStatus {
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+/// One background pass over the open GHL opportunities. The CRM page can close; the row keeps the cursor.
+model GhlImportJob {
+  id             Int                @id @default(autoincrement()) @map("id_ghl_import_job")
+  status         GhlImportJobStatus @default(RUNNING)
+  actorEmail     String             @map("actor_email") @db.VarChar(254)
+  cursor         Json?
+  createdCount   Int                @default(0) @map("created_count")
+  updatedCount   Int                @default(0) @map("updated_count")
+  unchangedCount Int                @default(0) @map("unchanged_count")
+  reviewCount    Int                @default(0) @map("review_count")
+  unmappedStages Int                @default(0) @map("unmapped_stages")
+  unmappedOwners Int                @default(0) @map("unmapped_owners")
+  processed      Int                @default(0)
+  total          Int                @default(0)
+  pages          Int                @default(0)
+  error          String?            @db.VarChar(300)
+  runnerToken    String?            @map("runner_token") @db.VarChar(64)
+  startedAt      DateTime           @default(now()) @map("started_at")
+  heartbeatAt    DateTime           @default(now()) @map("heartbeat_at")
+  finishedAt     DateTime?          @map("finished_at")
+
+  @@index([status, heartbeatAt], map: "ghl_import_job_status_heartbeat_at_idx")
+  @@map("ghl_import_job")
+}
+
 enum LeadStageChangeSource {
+  GHL_IMPORT
   CRM_SYNC
   CSV_IMPORT
   MANUAL
