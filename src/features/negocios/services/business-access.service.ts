@@ -44,6 +44,8 @@ export interface BusinessScopeOptions {
 	 * Global roles are unaffected.
 	 */
 	ownOnly?: boolean
+	/** Permission of the write being performed; narrows the visibility scope. */
+	permission?: string
 }
 
 type BusinessAccessDb = Pick<PrismaClient, 'user' | 'business'>
@@ -91,15 +93,19 @@ export async function assertBusinessAccess(
 		businessId: number
 		mode: BusinessAccessMode
 		ownOnly?: boolean
+		/** Permission whose scope applies; writes default to `negocios.editar`. */
+		permission?: string
 	},
 	db: BusinessAccessDb = sharedPrisma
 ): Promise<BusinessAccessResult> {
 	const { user, businessId, mode, ownOnly } = input
+	const permission =
+		input.permission ?? (mode === 'write' ? 'negocios.editar' : undefined)
 
 	const denied = await checkBusinessRoleGate(user, mode)
 	if (denied) return denied
 
-	const scope = await resolveBusinessScope(db, user, { ownOnly })
+	const scope = await resolveBusinessScope(db, user, { ownOnly, permission })
 	const business = await db.business.findFirst({
 		where: { idBusiness: businessId, ...scope },
 		select: { idUser: true },

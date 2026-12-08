@@ -24,9 +24,10 @@ import { useRoleActions } from '../hooks/use-role-actions'
 import { useRoles } from '../hooks/use-roles'
 import type { RoleOverview } from '../types/role.types'
 import { CreateRoleDialog } from './create-role-dialog'
+import { InactiveGrantsNotice } from './inactive-grants-notice'
 
 /** Admin > Roles: list, create and deactivate. */
-export function RolesManager() {
+export function RolesManager({ grantsApplied = true }: { grantsApplied?: boolean }) {
 	const router = useRouter()
 	const { state, refresh } = useRoles()
 	const { deactivate } = useRoleActions()
@@ -88,6 +89,8 @@ export function RolesManager() {
 					)}
 				</div>
 			</div>
+
+			{!grantsApplied && <InactiveGrantsNotice />}
 
 			{state.status === 'error' && (
 				<Alert variant="destructive">

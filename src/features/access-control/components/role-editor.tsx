@@ -23,6 +23,7 @@ import {
 import { Switch } from '@/features/shared/ui/switch'
 import { cn } from '@/lib/utils'
 import { usePermissions } from '@/features/shared/hooks/use-permissions'
+import { InactiveGrantsNotice } from './inactive-grants-notice'
 import { useRoleActions } from '../hooks/use-role-actions'
 import { useRoleDetail } from '../hooks/use-role-detail'
 import {
@@ -49,6 +50,8 @@ const COMPACT_SELECT = 'h-7 w-[8.5rem] px-2 text-xs'
 
 interface RoleEditorProps {
 	roleId: number
+	/** False while the environment serves the in-code default grants. */
+	grantsApplied?: boolean
 }
 
 function RoleEditorSkeleton() {
@@ -73,11 +76,12 @@ function RoleEditorSkeleton() {
 	)
 }
 
-export function RoleEditor({ roleId }: RoleEditorProps) {
+export function RoleEditor({ roleId, grantsApplied = true }: RoleEditorProps) {
 	const state = useRoleDetail(roleId)
 
 	return (
 		<div className="space-y-3">
+			{!grantsApplied && <InactiveGrantsNotice />}
 			{state.status === 'loading' && <RoleEditorSkeleton />}
 			{state.status === 'error' && (
 				<Alert variant="destructive">

@@ -81,7 +81,11 @@ export async function updateClient(
 	data: UpdateClientInput
 ): Promise<ApiResponse<Client>> {
 	try {
-		const guard = await requireWriteAccess()
+		// The creation form adjusts an existing client with `negocios.crear` only;
+		// identity and edit-context changes still require `clientes.editar` below.
+		const guard = await requireWriteAccess(
+			data.context === 'business-edit' ? 'negocios.editar' : 'negocios.crear'
+		)
 		if (!guard.ok) {
 			return {
 				data: null,

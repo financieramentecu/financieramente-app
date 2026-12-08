@@ -38,3 +38,14 @@ export async function resolveOwnerScope(
 			return []
 	}
 }
+
+const SCOPE_BREADTH: Record<DataScopeCode, number> = { OWN: 1, TEAM: 2, COMPANY: 3 }
+
+/** The more restrictive of two scopes; a missing scope wins (fails closed). */
+export function narrowestScope(
+	first: DataScopeCode | undefined,
+	second: DataScopeCode | undefined
+): DataScopeCode | undefined {
+	if (!first || !second) return undefined
+	return SCOPE_BREADTH[first] <= SCOPE_BREADTH[second] ? first : second
+}

@@ -121,6 +121,7 @@ export async function POST(
     user,
     businessId,
     mode: 'write',
+    permission: 'comprobantes.subir',
   })
   if (!access.ok) {
     return businessAccessDeniedResponse(access.reason)

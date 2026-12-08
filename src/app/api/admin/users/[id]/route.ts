@@ -9,8 +9,13 @@ import {
 	isPartnerAccount,
 } from '@/features/admin/users/lib/partner-guard'
 import { Prisma } from '@prisma/client'
-import { roleCan } from '@/features/access-control/services/role-permission-check'
-import { ADMIN_ROLE_CODE } from '@/features/access-control/lib/system-roles'
+import {
+	ADMIN_ACCOUNT_ERROR,
+	CUSTOM_ROLE_INACTIVE_ERROR,
+	isAdminAccountProtected,
+	isInactiveCustomRole,
+	roleChangeRejection,
+} from '@/features/admin/users/lib/admin-account-guard'
 
 /**
  * Thrown when the effective (roleCode, levelId) pair violates the
@@ -18,26 +23,6 @@ import { ADMIN_ROLE_CODE } from '@/features/access-control/lib/system-roles'
  * Caught explicitly to surface a 400 instead of the generic 500 handler.
  */
 class RoleLevelValidationError extends Error {}
-
-/**
- * Changing a user's role is role management, not user editing: it needs
- * `roles.gestionar`, and only an ADMIN may grant or remove the ADMIN role, so a
- * delegated `usuarios.gestionar` can never escalate anyone to ADMIN.
- */
-async function roleChangeRejection(
-	actorRoleCode: string | null | undefined,
-	currentRoleCode: string | null | undefined,
-	nextRoleCode: string | null
-): Promise<string | null> {
-	if (!(await roleCan(actorRoleCode, 'roles.gestionar'))) {
-		return 'Sin permisos para asignar roles'
-	}
-	const touchesAdmin = currentRoleCode === ADMIN_ROLE_CODE || nextRoleCode === ADMIN_ROLE_CODE
-	if (touchesAdmin && actorRoleCode !== ADMIN_ROLE_CODE) {
-		return 'Solo un administrador puede asignar o quitar el rol Administrador'
-	}
-	return null
-}
 
 type CategorySummary = {
 	id: number
@@ -251,6 +236,15 @@ export async function PUT(
 		const updateData: Prisma.UserUpdateInput = {}
 
 		if (typeof active === 'boolean') {
+			if (
+				active !== existingUser.active &&
+				isAdminAccountProtected(session.user.role, existingUser.role?.code)
+			) {
+				return NextResponse.json(
+					{ success: false, error: ADMIN_ACCOUNT_ERROR },
+					{ status: 403 }
+				)
+			}
 			updateData.active = active
 		}
 
@@ -302,6 +296,12 @@ export async function PUT(
 					if (rejection) {
 						return NextResponse.json({ success: false, error: rejection }, { status: 403 })
 					}
+				}
+				if (role.idRole !== existingUser.idRole && isInactiveCustomRole(role)) {
+					return NextResponse.json(
+						{ success: false, error: CUSTOM_ROLE_INACTIVE_ERROR },
+						{ status: 409 }
+					)
 				}
 				updateData.role = { connect: { idRole: role.idRole } }
 				resolvedRoleCode = role.code

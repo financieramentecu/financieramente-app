@@ -67,6 +67,7 @@ export async function DELETE(
     user,
     businessId,
     mode: 'write',
+    permission: 'comprobantes.eliminar',
   })
   if (!access.ok) {
     return businessAccessDeniedResponse(access.reason)

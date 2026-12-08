@@ -6,6 +6,10 @@ import {
 	PARTNER_MANAGED_ERROR,
 	isPartnerAccount,
 } from '@/features/admin/users/lib/partner-guard'
+import {
+	ADMIN_ACCOUNT_ERROR,
+	isAdminAccountProtected,
+} from '@/features/admin/users/lib/admin-account-guard'
 
 /**
  * POST /api/admin/users/[id]/deactivate
@@ -49,6 +53,13 @@ export async function POST(
 		if (isPartnerAccount(user)) {
 			return NextResponse.json(
 				{ success: false, error: PARTNER_MANAGED_ERROR },
+				{ status: 403 }
+			)
+		}
+
+		if (isAdminAccountProtected(session.user.role, user.role?.code)) {
+			return NextResponse.json(
+				{ success: false, error: ADMIN_ACCOUNT_ERROR },
 				{ status: 403 }
 			)
 		}

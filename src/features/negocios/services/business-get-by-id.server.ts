@@ -25,6 +25,7 @@ export async function getBusinessById(
 
 	const scope = await resolveBusinessScope(prisma, currentUser, {
 		ownOnly: mode === 'write',
+		permission: mode === 'write' ? 'negocios.editar' : undefined,
 	})
 
 	return prisma.business.findFirst({

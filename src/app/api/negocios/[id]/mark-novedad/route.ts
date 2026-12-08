@@ -3,6 +3,7 @@
  * PATCH - Marcar o desmarcar un negocio como "Con Novedad"
  */
 
+import { narrowestScope } from '@/features/access-control/services/scope-resolver.service'
 import { NextResponse } from 'next/server'
 import { auth } from '@/auth'
 import { prisma } from '@/lib/prisma'
@@ -96,12 +97,17 @@ export async function PATCH(
 		}
 
 		// [PO] PARTNER may MARK/UNMARK only their own businesses. MARK stays
-		// unchanged for internal users (no scope check).
-		if ((await roleScope(currentUser.role?.code, 'negocios.ver')) === 'OWN') {
+		// unchanged for internal users (no scope check), unless their role grants
+		// marking with a narrower scope than viewing.
+		const viewScope = await roleScope(currentUser.role?.code, 'negocios.ver')
+		const markScope = await roleScope(currentUser.role?.code, 'novedades.marcar')
+		if (viewScope === 'OWN' || narrowestScope(viewScope, markScope) !== viewScope) {
 			const access = await assertBusinessAccess({
 				user: currentUser,
 				businessId,
-				mode: 'write',
+				// A narrower mark scope must not also demand `negocios.editar`.
+				mode: viewScope === 'OWN' ? 'write' : 'read',
+				permission: 'novedades.marcar',
 			})
 			if (!access.ok) {
 				return businessAccessDeniedResponse(access.reason)

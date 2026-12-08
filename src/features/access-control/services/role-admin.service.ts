@@ -15,10 +15,14 @@ type Db = Pick<
 const LOCKED_ROLE_CODES = ['ADMIN', 'SIN_ROL'] as const
 const ADMIN_ROLE_CODE = 'ADMIN'
 const SELF_MANAGEMENT_PERMISSION = 'roles.gestionar'
-/** Privilege-escalation permissions: only ADMIN may grant them to a role. */
 /** Interactive transaction limits (Prisma default is 5s, too short for remote DBs). */
 const TRANSACTION_OPTIONS = { timeout: 30000, maxWait: 10000 } as const
-const ADMIN_ONLY_GRANTS = ['roles.gestionar', 'usuarios.ver_como'] as const
+/** Privilege-escalation permissions: only ADMIN may grant them to a role. */
+const ADMIN_ONLY_GRANTS = [
+	'roles.gestionar',
+	'usuarios.ver_como',
+	'usuarios.contrasena',
+] as const
 
 export interface RoleInput {
 	readonly name: string

@@ -215,6 +215,7 @@ export async function PUT(
 		// Edits stay owner-only for AGENTE (existing rule); PARTNER is own-only by scope.
 		const writeScope = await resolveBusinessScope(prisma, currentUser, {
 			ownOnly: true,
+			permission: 'negocios.editar',
 		})
 
 		const existingBusiness = await prisma.business.findFirst({

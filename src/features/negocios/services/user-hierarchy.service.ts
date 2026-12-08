@@ -1,7 +1,10 @@
 import type { PrismaClient } from '@prisma/client'
 import { prisma as sharedPrisma } from '@/lib/prisma'
 import { getScope } from '@/features/access-control/lib/authorization'
-import { resolveOwnerScope } from '@/features/access-control/services/scope-resolver.service'
+import {
+	narrowestScope,
+	resolveOwnerScope,
+} from '@/features/access-control/services/scope-resolver.service'
 import { getRoleGrants } from '@/features/access-control/services/role-permission-check'
 import { getSubordinateUserIds as getTeamSubordinateUserIds } from '@/features/access-control/services/team-hierarchy.service'
 
@@ -18,6 +21,11 @@ export interface VisibilityOptions {
 	 * owner-only (PUT /api/negocios/[id]). Global roles are unaffected.
 	 */
 	ownOnly?: boolean
+	/**
+	 * Permission of the write being performed. Its scope narrows the
+	 * `negocios.ver` one: nobody writes beyond what they see or were granted.
+	 */
+	permission?: string
 }
 
 /**
@@ -38,12 +46,11 @@ export async function resolveVisibleUserIds(
 	options: VisibilityOptions = {}
 ): Promise<number[] | undefined> {
 	const grants = await getRoleGrants(currentUser.role?.code)
-	return resolveOwnerScope(
-		prisma,
-		currentUser,
-		getScope(grants, 'negocios.ver'),
-		options
-	)
+	const viewScope = getScope(grants, 'negocios.ver')
+	const scope = options.permission
+		? narrowestScope(viewScope, getScope(grants, options.permission))
+		: viewScope
+	return resolveOwnerScope(prisma, currentUser, scope, options)
 }
 
 /**
