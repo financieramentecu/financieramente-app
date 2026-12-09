@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useState, type FormEvent } from 'react'
 import { ArrowDown, ArrowUp, ChevronDown, Download, Search } from 'lucide-react'
+import { BulkLeadReassignment } from '@/features/leads/components/bulk-lead-reassignment'
 import { Badge } from '@/features/shared/ui/badge'
 import { Button } from '@/features/shared/ui/button'
 import { Input } from '@/features/shared/ui/input'
@@ -142,7 +143,7 @@ export function LeadsTable({
 	canExport?: boolean
 	refreshKey?: number
 }) {
-	const { query, state, updateFilters, goToPage, toggleSort, replaceQuery } =
+	const { query, state, updateFilters, goToPage, toggleSort, replaceQuery, reload } =
 		useLeadTable(refreshKey)
 	const hierarchy = useCrmHierarchyFilter()
 	const excludeKey = hierarchy.excludedOwnerIds.join(',')
@@ -246,6 +247,7 @@ export function LeadsTable({
 					Sin actividad
 				</label>
 				<div className="ml-auto flex items-center gap-2">
+					{canConfigure && <BulkLeadReassignment onReassigned={reload} />}
 					{fieldsEnabled && canConfigure && <CrmSettingsDialog />}
 					{canExport && (
 						<Button asChild size="sm" variant="outline">
