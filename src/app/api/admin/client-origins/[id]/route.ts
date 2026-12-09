@@ -38,7 +38,7 @@ export async function PUT(
 	request: Request,
 	{ params }: { params: Promise<{ id: string }> }
 ) {
-	const access = await requireGrant('configuracion.catalogos')
+	const access = await requireGrant('configuracion.catalogos_origen')
 	if (!access.ok) return access.response
 
 	try {
@@ -92,7 +92,7 @@ export async function DELETE(
 	request: Request,
 	{ params }: { params: Promise<{ id: string }> }
 ) {
-	const access = await requireGrant('configuracion.catalogos')
+	const access = await requireGrant('configuracion.catalogos_origen')
 	if (!access.ok) return access.response
 
 	try {

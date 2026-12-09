@@ -1,6 +1,7 @@
 import type { PrismaClient } from '@prisma/client'
 import { PERMISSION_CATALOG } from '../catalog/permissions.catalog'
 import { DEFAULT_ROLE_GRANTS } from '../catalog/default-role-grants'
+import { PERMISSION_SPLITS } from '../catalog/permission-splits'
 
 const ADMIN_ROLE_CODE = 'ADMIN'
 
@@ -137,5 +138,52 @@ export async function seedDefaultRoleGrants(
 				skipDuplicates: existing > 0,
 			})
 		}
+	}
+}
+
+/**
+ * Gives a newly created split permission to the custom roles that held the
+ * permission it was carved out of, copying scope and minimum level. Built-in
+ * roles are skipped: they follow DEFAULT_ROLE_GRANTS.
+ */
+export async function inheritSplitPermissions(
+	prisma: PrismaClient,
+	newPermissionCodes: readonly string[]
+): Promise<void> {
+	const splits = newPermissionCodes.filter((code) => code in PERMISSION_SPLITS)
+	if (splits.length === 0) return
+
+	const permissions = await prisma.permission.findMany({
+		where: { status: true },
+		select: { idPermission: true, code: true },
+	})
+	const idByCode = new Map(permissions.map((p) => [p.code, p.idPermission]))
+	const builtInRoles = Object.keys(DEFAULT_ROLE_GRANTS)
+
+	for (const code of splits) {
+		const originCode = PERMISSION_SPLITS[code]
+		const idPermission = idByCode.get(code)
+		if (!originCode || idPermission === undefined) continue
+
+		const holders = await prisma.rolePermission.findMany({
+			where: {
+				status: true,
+				permission: { code: originCode },
+				role: { code: { notIn: builtInRoles } },
+			},
+			select: { idRole: true, scope: true, idMinLevel: true },
+		})
+		if (holders.length === 0) continue
+
+		await prisma.rolePermission.createMany({
+			data: holders.map((holder) => ({
+				idRole: holder.idRole,
+				idPermission,
+				scope: holder.scope,
+				idMinLevel: holder.idMinLevel,
+				status: true,
+			})),
+			skipDuplicates: true,
+		})
 	}
 }

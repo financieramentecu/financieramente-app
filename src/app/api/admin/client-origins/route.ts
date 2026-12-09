@@ -42,7 +42,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-	const access = await requireGrant('configuracion.catalogos')
+	const access = await requireGrant('configuracion.catalogos_origen')
 	if (!access.ok) return access.response
 
 	try {

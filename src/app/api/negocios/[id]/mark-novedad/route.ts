@@ -35,7 +35,7 @@ interface RouteParams {
 /**
  * PATCH /api/negocios/[id]/mark-novedad
  * Marca ("MARK") o desmarca ("UNMARK") la novedad de un negocio.
- * MARK: cualquier usuario autenticado puede marcar. UNMARK: el Money Strategist
+ * MARK: requiere `novedades.marcar` y acceso al negocio según su alcance. UNMARK: el Money Strategist
  * dueño del negocio, o ADMIN/ASISTENTE_GERENCIA_OPERATIVA sin restricción de ownership.
  */
 export async function PATCH(

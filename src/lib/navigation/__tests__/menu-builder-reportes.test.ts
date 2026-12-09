@@ -115,9 +115,20 @@ describe('buildMenuByRole reportes gating', () => {
 		expect(
 			adminItem?.subItems?.some((item) => item.title === 'Tipos de Documento')
 		).toBe(true)
-		// The assistant keeps only the default distribution
+		// Develop parity: the assistant saw every Administración entry except Tipos de Documento
 		expect(assistantItem?.subItems?.map((item) => item.title)).toEqual([
+			'Compañias',
+			'Productos',
+			'Niveles (Jerarquía)',
+			'Categorías',
+			'Tipo Categoría',
+			'Origen Cliente',
+			'Config. Producto',
+			'Config. distribución de comisiones',
 			'Distribución por defecto',
+			'Descuentos',
+			'Columnas del Funnel de Leads',
+			'Permisos de Reportes',
 		])
 	})
 

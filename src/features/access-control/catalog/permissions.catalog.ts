@@ -110,7 +110,9 @@ export const PERMISSION_CATALOG: readonly PermissionDefinition[] = [
 		['partners.gestionar', 'Gestionar partners'],
 	]),
 	...module('Configuración', [
-		['configuracion.catalogos', 'Catálogos (compañías, categorías, orígenes, monedas)'],
+		['configuracion.ver', 'Consultar las pantallas de administración'],
+		['configuracion.catalogos', 'Catálogos (compañías, categorías, monedas, descuentos)'],
+		['configuracion.catalogos_origen', 'Catálogos de origen (origen de cliente y de producto)'],
 		['configuracion.productos', 'Productos y configuración de producto'],
 		['configuracion.distribucion', 'Distribución de comisiones y descuentos'],
 		['configuracion.distribucion_defecto', 'Distribución por defecto'],

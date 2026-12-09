@@ -38,21 +38,27 @@ const LIQUIDACIONES_PERMISSION: Readonly<Record<string, string>> = {
 	Liquidación: 'liquidacion.liquidar_archivo',
 }
 
-/** Permission behind each Administración sub-entry. */
-const ADMIN_SUBITEM_PERMISSION: Readonly<Record<string, string>> = {
-	Compañias: 'configuracion.catalogos',
-	Productos: 'configuracion.productos',
-	'Niveles (Jerarquía)': 'configuracion.catalogos',
-	Categorías: 'configuracion.catalogos',
-	'Tipo Categoría': 'configuracion.catalogos',
-	'Origen Cliente': 'configuracion.catalogos',
-	'Config. Producto': 'configuracion.productos',
-	'Config. distribución de comisiones': 'configuracion.distribucion',
-	'Distribución por defecto': 'configuracion.distribucion_defecto',
-	Descuentos: 'configuracion.catalogos',
-	'Columnas del Funnel de Leads': 'leads.configurar_funnel',
-	'Permisos de Reportes': 'reportes.permisos',
-	'Tipos de Documento': 'configuracion.tipos_documento',
+/** Read-only access to the Administración screens (develop showed them to ASISTENTE). */
+const VIEW = 'configuracion.ver'
+
+/**
+ * Permissions behind each Administración sub-entry: holding any of them shows
+ * the entry (the read-only `configuracion.ver` or the permission that writes it).
+ */
+const ADMIN_SUBITEM_PERMISSIONS: Readonly<Record<string, readonly string[]>> = {
+	Compañias: [VIEW, 'configuracion.catalogos'],
+	Productos: ['configuracion.productos'],
+	'Niveles (Jerarquía)': [VIEW, 'configuracion.catalogos'],
+	Categorías: [VIEW, 'configuracion.catalogos'],
+	'Tipo Categoría': [VIEW, 'configuracion.catalogos'],
+	'Origen Cliente': ['configuracion.catalogos_origen'],
+	'Config. Producto': ['configuracion.productos'],
+	'Config. distribución de comisiones': [VIEW, 'configuracion.distribucion'],
+	'Distribución por defecto': ['configuracion.distribucion_defecto'],
+	Descuentos: [VIEW, 'configuracion.catalogos'],
+	'Columnas del Funnel de Leads': [VIEW, 'leads.configurar_funnel'],
+	'Permisos de Reportes': [VIEW, 'reportes.permisos'],
+	'Tipos de Documento': ['configuracion.tipos_documento'],
 }
 
 /**
@@ -139,8 +145,8 @@ export function buildMenuByRole(
 		// Administración: each sub-entry follows its own permission
 		if (item.title === 'Administración') {
 			const subItems = item.subItems?.filter((subItem) => {
-				const code = ADMIN_SUBITEM_PERMISSION[subItem.title]
-				return code !== undefined && allowed(code)
+				const codes = ADMIN_SUBITEM_PERMISSIONS[subItem.title]
+				return codes !== undefined && codes.some(allowed)
 			})
 			if (subItems && subItems.length > 0) {
 				filteredItems.push({ ...item, subItems })

@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client'
 import {
+	inheritSplitPermissions,
 	seedDefaultRoleGrants,
 	syncAdminPermissions,
 	syncPermissionCatalog,
@@ -15,6 +16,7 @@ export async function seedPermissions(prisma: PrismaClient) {
 	const created = await syncPermissionCatalog(prisma)
 	await syncAdminPermissions(prisma)
 	await seedDefaultRoleGrants(prisma, created)
+	await inheritSplitPermissions(prisma, created)
 	const total = await prisma.permission.count({ where: { status: true } })
 	console.log(`✅ Permisos sincronizados: ${total}`)
 }

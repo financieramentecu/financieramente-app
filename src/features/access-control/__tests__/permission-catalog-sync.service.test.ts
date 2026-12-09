@@ -4,6 +4,7 @@ import {
 	syncPermissionCatalog,
 	syncAdminPermissions,
 	seedDefaultRoleGrants,
+	inheritSplitPermissions,
 } from '../services/permission-catalog-sync.service'
 import { PERMISSION_CATALOG } from '../catalog/permissions.catalog'
 import { DEFAULT_ROLE_GRANTS } from '../catalog/default-role-grants'
@@ -25,6 +26,7 @@ function createPrismaMock() {
 		rolePermission: {
 			upsert: vi.fn().mockResolvedValue({}),
 			count: vi.fn(),
+			findMany: vi.fn().mockResolvedValue([]),
 			createMany: vi.fn().mockResolvedValue({ count: 0 }),
 		},
 	}
@@ -110,5 +112,36 @@ describe('permission catalog sync', () => {
 		// CONSULTOR default: dashboard.ver yes, negocios.crear no
 		expect(call.data).toHaveLength(1)
 		expect(call.skipDuplicates).toBe(true)
+	})
+
+	it('gives a new split permission to custom roles that held the original, never to built-in roles', async () => {
+		prisma.rolePermission.findMany.mockResolvedValue([
+			{ idRole: 9, scope: 'TEAM', idMinLevel: 3 },
+		])
+
+		await inheritSplitPermissions(asClient(), ['configuracion.catalogos_origen'])
+
+		const query = prisma.rolePermission.findMany.mock.calls[0][0]
+		expect(query.where.permission).toEqual({ code: 'configuracion.catalogos' })
+		expect(query.where.role.code.notIn).toEqual(Object.keys(DEFAULT_ROLE_GRANTS))
+		const { data, skipDuplicates } = prisma.rolePermission.createMany.mock.calls[0][0]
+		expect(data).toEqual([
+			{
+				idRole: 9,
+				idPermission:
+					PERMISSION_CATALOG.findIndex((p) => p.code === 'configuracion.catalogos_origen') + 1,
+				scope: 'TEAM',
+				idMinLevel: 3,
+				status: true,
+			},
+		])
+		expect(skipDuplicates).toBe(true)
+	})
+
+	it('does nothing when no split permission was created', async () => {
+		await inheritSplitPermissions(asClient(), ['dashboard.ver'])
+
+		expect(prisma.rolePermission.findMany).not.toHaveBeenCalled()
+		expect(prisma.rolePermission.createMany).not.toHaveBeenCalled()
 	})
 })

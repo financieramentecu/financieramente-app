@@ -59,14 +59,20 @@ const HOLDERS: Readonly<Record<string, readonly UserRole[]>> = {
 	'calculadora.usar': [ADMIN, ASISTENTE, ANALISTA, AGENTE, CONSULTOR],
 	// carga, reportes
 	'leads.importar_ghl': [ADMIN], // GHL open-opportunity import (COM-248)
-	'carga.masiva': [ADMIN], // S6
+	'carga.masiva': [ADMIN, ASISTENTE], // develop: ASISTENTE has the Carga Archivos menu and uploads
 	'carga.ver_todos': [ADMIN],
 	'reportes.exportar': [ADMIN, ASISTENTE, ANALISTA, AGENTE],
 	'reportes.ver_todos': [ADMIN, CONSULTOR],
-	// administracion (S6: ADMIN only by default)
+	// administracion. Develop parity: ASISTENTE saw the whole Administración menu
+	// (everything but Tipos de Documento) and wrote only products, the origin
+	// catalogs and the default distribution; the rest was ADMIN-only.
 	'usuarios.ver': [ADMIN],
 	'partners.gestionar': [ADMIN],
+	'configuracion.ver': [ADMIN, ASISTENTE],
 	'configuracion.catalogos': [ADMIN],
+	'configuracion.catalogos_origen': [ADMIN, ASISTENTE],
+	'configuracion.productos': [ADMIN, ASISTENTE],
+	'configuracion.tipos_documento': [ADMIN],
 	'configuracion.distribucion': [ADMIN],
 	'configuracion.distribucion_defecto': [ADMIN, ASISTENTE],
 	'roles.gestionar': [ADMIN],

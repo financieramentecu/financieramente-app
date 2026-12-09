@@ -78,7 +78,7 @@ const ROWS: Readonly<Record<string, string>> = {
 	'leads.importar_ghl': 'Y - - - - -', // legacy: only ADMIN imports GHL opportunities
 	'leads.gestionar_capturas': 'Y - - - - -', // legacy: only ADMIN manages lead captures
 
-	'carga.masiva': 'Y - - - - -', // S6: only ADMIN by default
+	'carga.masiva': 'Y Y - - - -', // develop parity: ASISTENTE uploads files (menu and API)
 	'carga.ver_todos': 'Y - - - - -', // file imports of every user (others see their own)
 	'carga.historial': 'Y Y - - - -',
 
@@ -103,8 +103,12 @@ const ROWS: Readonly<Record<string, string>> = {
 	'usuarios.ver_como': 'Y - - - - -',
 	'partners.gestionar': 'Y - - - - -',
 
-	'configuracion.catalogos': 'Y - - - - -', // S6
-	'configuracion.productos': 'Y - - - - -', // S6
+	// develop parity: ASISTENTE sees the whole Administración menu (read-only) and
+	// writes only products and the origin catalogs; everything else stays ADMIN-only.
+	'configuracion.ver': 'Y Y - - - -',
+	'configuracion.catalogos': 'Y - - - - -', // companies, levels, categories, currencies, discounts
+	'configuracion.catalogos_origen': 'Y Y - - - -',
+	'configuracion.productos': 'Y Y - - - -',
 	'configuracion.distribucion': 'Y - - - - -', // S6
 	'configuracion.distribucion_defecto': 'Y Y - - - -',
 	'configuracion.correo': 'Y - - - - -',

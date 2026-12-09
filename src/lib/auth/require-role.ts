@@ -76,11 +76,6 @@ export async function requireAuth(): Promise<
 }
 
 /**
- * Same contract and response bodies as `requireRole`, but the gate is a
- * permission of the access-control catalog instead of a hardcoded role list:
- * an authenticated session whose role holds `permissionCode`.
- */
-/**
  * Any of the listed permissions; with no list, any permission at all. The second
  * form protects shared catalogs that every working role reads, while a user
  * without a role (SIN_ROL) holds nothing and is refused.
@@ -104,6 +99,11 @@ export async function requireGrant(
 	return guard
 }
 
+/**
+ * Same contract and response bodies as `requireRole`, but the gate is a
+ * permission of the access-control catalog instead of a hardcoded role list:
+ * an authenticated session whose role holds `permissionCode`.
+ */
 export async function requireRolePermission(
 	permissionCode: string
 ): Promise<RequireRoleSuccess | RequireRoleFailure> {

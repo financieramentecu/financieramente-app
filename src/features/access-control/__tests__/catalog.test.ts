@@ -4,6 +4,7 @@ import {
 	PERMISSION_CODES,
 } from '../catalog/permissions.catalog'
 import { DEFAULT_ROLE_GRANTS } from '../catalog/default-role-grants'
+import { PERMISSION_SPLITS } from '../catalog/permission-splits'
 
 const ROLE_CODES = [
 	'ADMIN',
@@ -82,16 +83,33 @@ describe('default role grants', () => {
 		expect(grants['liquidacion.liquidar_archivo']).toBeUndefined()
 	})
 
-	it('S6: ASISTENTE only keeps the default distribution among admin permissions', () => {
+	it('S6: ASISTENTE keeps only the administration access it had in develop', () => {
 		const grants = DEFAULT_ROLE_GRANTS.ASISTENTE_GERENCIA_OPERATIVA
+		const keeps = new Set([
+			'carga.masiva',
+			'configuracion.ver',
+			'configuracion.catalogos_origen',
+			'configuracion.productos',
+			'configuracion.distribucion_defecto',
+		])
 		const adminOnly = PERMISSION_CATALOG.filter((p) =>
 			/^(carga\.masiva|configuracion\.|usuarios\.|partners\.|roles\.)/.test(p.code)
 		)
 		expect(adminOnly.length).toBeGreaterThan(0)
-		expect(grants['configuracion.distribucion_defecto']).toBeDefined()
 		for (const permission of adminOnly) {
-			if (permission.code === 'configuracion.distribucion_defecto') continue
-			expect(grants[permission.code], permission.code).toBeUndefined()
+			if (keeps.has(permission.code)) {
+				expect(grants[permission.code], permission.code).toBeDefined()
+			} else {
+				expect(grants[permission.code], permission.code).toBeUndefined()
+			}
+		}
+	})
+
+	it('keeps the permissions carved out of a broader one linked to their origin', () => {
+		const codes = new Set(PERMISSION_CATALOG.map((p) => p.code))
+		for (const [split, origin] of Object.entries(PERMISSION_SPLITS)) {
+			expect(codes.has(split), split).toBe(true)
+			expect(codes.has(origin), origin).toBe(true)
 		}
 	})
 
