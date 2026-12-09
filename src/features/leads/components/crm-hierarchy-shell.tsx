@@ -83,10 +83,10 @@ function CrmHierarchyLayout({ children }: { children: ReactNode }) {
 
 	return (
 		<CrmHierarchyFilterContext.Provider value={filter}>
-			<div className="flex min-h-[32rem] items-stretch overflow-hidden rounded-lg border border-border">
+			<div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-border md:flex-row">
 				{!hidePanel && (
 					<aside
-						className={collapsed ? 'w-0 overflow-hidden' : 'max-h-[calc(100vh-12rem)] w-96 shrink-0 overflow-y-auto border-r border-border'}
+						className={collapsed ? 'hidden' : 'max-h-[25dvh] shrink-0 overflow-y-auto border-b border-border md:max-h-none md:w-64 md:border-r md:border-b-0 xl:w-96'}
 						aria-label="Jerarquía"
 					>
 						<HierarchyTreePanel
@@ -101,13 +101,13 @@ function CrmHierarchyLayout({ children }: { children: ReactNode }) {
 						/>
 					</aside>
 				)}
-				<div className="min-w-0 flex-1 space-y-4">
+				<div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
 					{collapsed && !hidePanel && (
 						<button
 							type="button"
 							aria-label="Mostrar jerarquía"
 							onClick={() => setCollapsed(false)}
-							className="flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+							className="flex shrink-0 items-center self-start gap-1.5 rounded-md border border-border px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-muted/50 hover:text-foreground"
 						>
 							<PanelLeftOpen className="size-3.5" />
 							Jerarquía

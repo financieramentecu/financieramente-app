@@ -26,11 +26,11 @@ export function LeadFunnelColumnView({
 		<div
 			ref={dropRef}
 			className={cn(
-				'flex min-h-80 w-72 shrink-0 flex-col overflow-hidden rounded-lg border-2 border-primary/25 bg-primary/5',
+				'flex w-72 shrink-0 flex-col rounded-lg border-2 border-primary/25 bg-primary/5',
 				isDropTarget && 'ring-2 ring-primary ring-offset-2'
 			)}
 		>
-			<div className="flex items-center justify-between gap-2 border-b-2 border-primary/25 bg-primary px-3 py-2.5">
+			<div className="sticky top-0 z-10 flex items-center justify-between gap-2 rounded-t-md border-b-2 border-primary/25 bg-primary px-3 py-2.5">
 				<h3 className="truncate text-sm font-semibold text-white">
 					{column.name}
 				</h3>
@@ -38,7 +38,7 @@ export function LeadFunnelColumnView({
 					{column.leads.length}
 				</span>
 			</div>
-			<div className="flex min-h-64 flex-1 flex-col gap-2 p-3">
+			<div className="flex flex-1 flex-col gap-2 p-3">
 				{column.leads.map((lead) =>
 					renderLead ? (
 						<Fragment key={lead.idLead}>{renderLead(lead)}</Fragment>

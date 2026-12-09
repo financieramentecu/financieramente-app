@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { LeadsBoard } from '../leads-board'
 import type { LeadBoardFilters } from '@/features/leads/lib/lead-board-filters'
@@ -139,3 +139,31 @@ it.each([
 		expect(screen.getByRole('button', { name: /actualizar/i })).toBeDisabled()
 	}
 )
+
+it('lets the user collapse and reopen the summary', async () => {
+	render(<LeadsBoard />)
+	const summary = screen.getByText('Resumen CRM')
+	const details = summary.closest('details')
+	const user = userEvent.setup()
+	expect(details).toHaveAttribute('open')
+	await user.click(summary)
+	expect(details).not.toHaveAttribute('open')
+	await user.click(summary)
+	expect(details).toHaveAttribute('open')
+})
+
+it('scrolls horizontally with the arrows only when the pipeline itself is focused', async () => {
+	render(<LeadsBoard canMove={false} />)
+	await waitFor(() => expect(boardFetches()).toHaveLength(1))
+	const pipeline = screen.getByRole('region', { name: 'Etapas del pipeline' })
+	const scrollBy = vi.fn()
+	Object.defineProperty(pipeline, 'scrollBy', { value: scrollBy })
+	pipeline.focus()
+	fireEvent.keyDown(pipeline, { key: 'ArrowRight' })
+	fireEvent.keyDown(pipeline, { key: 'ArrowLeft' })
+	fireEvent.keyDown(pipeline, { key: 'ArrowDown' })
+	const refresh = screen.getByRole('button', { name: /actualizar/i })
+	refresh.focus()
+	fireEvent.keyDown(refresh, { key: 'ArrowRight' })
+	expect(scrollBy.mock.calls).toEqual([[{ left: 120 }], [{ left: -120 }]])
+})
