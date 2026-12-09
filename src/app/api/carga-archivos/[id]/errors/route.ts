@@ -1,3 +1,4 @@
+import { requireGrant } from '@/lib/auth/require-role'
 import { NextResponse } from 'next/server'
 import { auth } from '@/lib/auth/nextauth'
 import { prisma } from '@/lib/prisma'
@@ -10,6 +11,14 @@ export async function GET(
 	request: Request,
 	{ params }: { params: Promise<{ id: string }> }
 ): Promise<NextResponse<ApiResponse<unknown>>> {
+	const access = await requireGrant('carga.masiva', 'carga.historial')
+	if (!access.ok) {
+		return NextResponse.json(
+			{ data: null, error: access.response.status === 401 ? 'No autorizado' : 'Sin permisos' },
+			{ status: access.response.status }
+		)
+	}
+
 	try {
 		const session = await auth()
 		if (!session?.user?.id) {

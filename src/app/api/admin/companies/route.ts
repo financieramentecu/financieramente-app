@@ -9,7 +9,7 @@ import type {
 import { prismaCompanyToCompany } from '@/features/company/mappers/company.mapper'
 // REFRESH: 2026-04-29T19:32:00
 import { z } from 'zod'
-import { requireAuth, requireRolePermission } from '@/lib/auth/require-role'
+import { requireRolePermission, requireGrant } from '@/lib/auth/require-role'
 import {
 	logAuditEvent,
 	AuditAction,
@@ -22,7 +22,7 @@ import {
  * Lists companies with pagination and search
  */
 export async function GET(request: Request) {
-	const guard = await requireAuth()
+	const guard = await requireGrant()
 	if (!guard.ok) {
 		return guard.response
 	}

@@ -13,6 +13,10 @@ import { z } from 'zod'
 import { createMockPrismaProduct } from '@/features/product/__tests__/fixtures/mock-product'
 
 // Mock de módulos externos
+// Authorization is covered by `catalog-guards.test.ts`.
+vi.mock('@/lib/auth/require-role', () => ({
+	requireGrant: vi.fn(async () => ({ ok: true })),
+}))
 vi.mock('@/auth')
 vi.mock('@/lib/prisma', () => ({
 	prisma: {

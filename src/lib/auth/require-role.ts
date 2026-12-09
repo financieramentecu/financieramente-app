@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import type { Session } from 'next-auth'
 import { auth } from '@/lib/auth/nextauth'
-import { roleCan } from '@/features/access-control/services/role-permission-check'
+import { getRoleGrants, roleCan } from '@/features/access-control/services/role-permission-check'
 import type { UserRole } from '@/features/auth/lib/roles'
 
 export type RequireRoleFailure = {
@@ -80,6 +80,30 @@ export async function requireAuth(): Promise<
  * permission of the access-control catalog instead of a hardcoded role list:
  * an authenticated session whose role holds `permissionCode`.
  */
+/**
+ * Any of the listed permissions; with no list, any permission at all. The second
+ * form protects shared catalogs that every working role reads, while a user
+ * without a role (SIN_ROL) holds nothing and is refused.
+ */
+export async function requireGrant(
+	...permissionCodes: string[]
+): Promise<RequireRoleSuccess | RequireRoleFailure> {
+	const guard = await requireAuth()
+	if (!guard.ok) return guard
+	const grants = await getRoleGrants(guard.session.user.role)
+	const codes = permissionCodes.length ? permissionCodes : Object.keys(grants ?? {})
+	if (!codes.some((code) => grants?.[code])) {
+		return {
+			ok: false,
+			response: NextResponse.json(
+				{ success: false, error: 'Sin permisos' },
+				{ status: 403 }
+			),
+		}
+	}
+	return guard
+}
+
 export async function requireRolePermission(
 	permissionCode: string
 ): Promise<RequireRoleSuccess | RequireRoleFailure> {

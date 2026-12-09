@@ -5,6 +5,10 @@ import { auth } from '@/lib/auth/nextauth'
 import { deleteFileImport } from '@/features/load-file/services/delete-file-import.service'
 import { AuditAction, logAuditEvent } from '@/features/auth/lib/audit-logger'
 
+// Authorization is covered by `catalog-guards.test.ts`.
+vi.mock('@/lib/auth/require-role', () => ({
+	requireGrant: vi.fn(async () => ({ ok: true })),
+}))
 vi.mock('@/lib/auth/nextauth')
 vi.mock('@/lib/prisma', () => ({ prisma: {} }))
 vi.mock('@/features/load-file/services/delete-file-import.service')

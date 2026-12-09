@@ -1,3 +1,4 @@
+import { requireGrant } from '@/lib/auth/require-role'
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { auth } from '@/lib/auth/nextauth'
@@ -41,6 +42,9 @@ const getFileImportQuerySchema = z.object({
 // ---------------------------------------------------------------------------
 
 export async function POST(request: NextRequest) {
+	const access = await requireGrant('carga.masiva')
+	if (!access.ok) return access.response
+
 	try {
 		const session = await auth()
 		if (!session?.user?.id) {
@@ -114,6 +118,9 @@ export async function POST(request: NextRequest) {
 // ---------------------------------------------------------------------------
 
 export async function GET(request: NextRequest) {
+	const access = await requireGrant('carga.masiva', 'carga.historial')
+	if (!access.ok) return access.response
+
 	try {
 		const session = await auth()
 		if (!session?.user?.id) {

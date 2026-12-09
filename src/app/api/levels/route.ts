@@ -13,7 +13,7 @@ import {
 	type PrismaLevelWithRelations as MapperPrismaLevelWithRelations
 } from '@/features/levels/mappers/level.mapper'
 import { Prisma } from '@prisma/client'
-import { requireAuth, requireRolePermission } from '@/lib/auth/require-role'
+import { requireRolePermission, requireGrant } from '@/lib/auth/require-role'
 import { logAuditEvent, AuditAction, getClientIp, getUserAgent } from '@/features/auth/lib/audit-logger'
 
 
@@ -23,7 +23,7 @@ import { logAuditEvent, AuditAction, getClientIp, getUserAgent } from '@/feature
  * Lists levels with pagination and search
  */
 export async function GET(request: Request) {
-	const guard = await requireAuth()
+	const guard = await requireGrant()
 	if (!guard.ok) {
 		return guard.response
 	}

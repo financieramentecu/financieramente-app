@@ -1,3 +1,4 @@
+import { requireGrant } from '@/lib/auth/require-role'
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { auth } from '@/lib/auth/nextauth'
@@ -20,6 +21,9 @@ import {
  * Lista todos los roles activos del sistema
  */
 export async function GET() {
+	const access = await requireGrant()
+	if (!access.ok) return access.response
+
     try {
         // Verificar autenticación
         const session = await auth()

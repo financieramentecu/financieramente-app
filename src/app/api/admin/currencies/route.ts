@@ -2,10 +2,10 @@ import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { createCurrencySchema } from '@/features/admin/currencies/lib/currency-schemas'
 import { z } from 'zod'
-import { requireAuth, requireRolePermission } from '@/lib/auth/require-role'
+import { requireRolePermission, requireGrant } from '@/lib/auth/require-role'
 
 export async function GET(request: Request) {
-	const guard = await requireAuth()
+	const guard = await requireGrant()
 	if (!guard.ok) {
 		return guard.response
 	}

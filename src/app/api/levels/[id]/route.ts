@@ -8,7 +8,7 @@ import {
 	prismaLevelToLevel,
 	type PrismaLevelWithRelations as MapperPrismaLevelWithRelations
 } from '@/features/levels/mappers/level.mapper'
-import { requireAuth, requireRolePermission } from '@/lib/auth/require-role'
+import { requireRolePermission, requireGrant } from '@/lib/auth/require-role'
 import { logAuditEvent, AuditAction, getClientIp, getUserAgent } from '@/features/auth/lib/audit-logger'
 
 /**
@@ -19,7 +19,7 @@ export async function GET(
 	request: Request,
 	{ params }: { params: Promise<{ id: string }> }
 ) {
-	const guard = await requireAuth()
+	const guard = await requireGrant()
 	if (!guard.ok) {
 		return guard.response
 	}
