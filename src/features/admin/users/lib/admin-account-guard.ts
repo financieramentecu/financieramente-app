@@ -19,6 +19,24 @@ export function isAdminAccountProtected(
 	return targetRoleCode === ADMIN_ROLE_CODE && actorRoleCode !== ADMIN_ROLE_CODE
 }
 
+export const SELF_EDIT_ERROR = 'No puede editar su propia cuenta'
+export const INACTIVE_ROLE_ERROR = 'El rol está inactivo'
+
+/**
+ * A delegate editing themselves could grant leadership or CRM visibility over
+ * anyone, so only an ADMIN may edit their own account here.
+ */
+export function userEditRejection(
+	actor: { id?: string | null; role?: string | null },
+	target: { idUser: number; roleCode: string | null | undefined }
+): string | null {
+	if (isAdminAccountProtected(actor.role, target.roleCode)) return ADMIN_ACCOUNT_ERROR
+	if (actor.role !== ADMIN_ROLE_CODE && Number(actor.id) === target.idUser) {
+		return SELF_EDIT_ERROR
+	}
+	return null
+}
+
 /**
  * Changing a user's role is role management, not user editing: it needs
  * `roles.gestionar`, and only an ADMIN may grant or remove the ADMIN role.

@@ -92,6 +92,7 @@ export const PERMISSION_CATALOG: readonly PermissionDefinition[] = [
 		['preliquidacion.rezagar', 'Rezagar registros'],
 		['liquidacion.ver', 'Ver comisiones liquidadas'],
 		['liquidacion.liquidar', 'Liquidar'],
+		['liquidacion.liquidar_archivo', 'Liquidar archivo completo y ver Liquidación'],
 		['liquidacion.notificar', 'Notificar liquidación'],
 	]),
 	...module('Herramientas', [
@@ -112,6 +113,7 @@ export const PERMISSION_CATALOG: readonly PermissionDefinition[] = [
 		['configuracion.catalogos', 'Catálogos (compañías, categorías, orígenes, monedas)'],
 		['configuracion.productos', 'Productos y configuración de producto'],
 		['configuracion.distribucion', 'Distribución de comisiones y descuentos'],
+		['configuracion.distribucion_defecto', 'Distribución por defecto'],
 		['configuracion.correo', 'Enviar y probar correos del sistema'],
 		['configuracion.tipos_documento', 'Tipos de documento'],
 		['reportes.permisos', 'Permisos de reportes'],

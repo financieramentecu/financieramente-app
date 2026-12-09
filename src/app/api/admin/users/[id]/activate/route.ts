@@ -11,6 +11,7 @@ import {
 import {
 	ADMIN_ACCOUNT_ERROR,
 	CUSTOM_ROLE_INACTIVE_ERROR,
+	INACTIVE_ROLE_ERROR,
 	isAdminAccountProtected,
 	isInactiveCustomRole,
 	roleChangeRejection,
@@ -103,6 +104,9 @@ export async function POST(
 				if (rejection) {
 					return NextResponse.json({ success: false, error: rejection }, { status: 403 })
 				}
+			}
+			if (role.idRole !== user.idRole && role.active === false) {
+				return NextResponse.json({ success: false, error: INACTIVE_ROLE_ERROR }, { status: 409 })
 			}
 			if (role.idRole !== user.idRole && isInactiveCustomRole(role)) {
 				return NextResponse.json(

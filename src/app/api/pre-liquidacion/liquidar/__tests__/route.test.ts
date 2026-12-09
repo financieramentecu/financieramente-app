@@ -90,7 +90,7 @@ describe('POST /api/pre-liquidacion/liquidar', () => {
 		expect(mockLiquidarRegistros).not.toHaveBeenCalled()
 	})
 
-	it('S5: ANALISTA_SOPORTE no longer liquidates by default (403)', async () => {
+	it('lets ANALISTA_SOPORTE liquidate, as before', async () => {
 		mockAuth.mockResolvedValue({
 			user: { id: '10', role: UserRole.ANALISTA_SOPORTE },
 		} as never)
@@ -102,8 +102,7 @@ describe('POST /api/pre-liquidacion/liquidar', () => {
 			}) as never
 		)
 
-		expect(response.status).toBe(403)
-		expect(mockLiquidarRegistros).not.toHaveBeenCalled()
+		expect(response.status).not.toBe(403)
 	})
 
 	it('returns 200 with liquidated and fileCompleted when allowed role', async () => {

@@ -115,9 +115,10 @@ describe('buildMenuByRole reportes gating', () => {
 		expect(
 			adminItem?.subItems?.some((item) => item.title === 'Tipos de Documento')
 		).toBe(true)
-		// S6: configuration is ADMIN-only by default, so the assistant gets no
-		// Administración entry at all (activable from the roles editor)
-		expect(assistantItem).toBeUndefined()
+		// The assistant keeps only the default distribution
+		expect(assistantItem?.subItems?.map((item) => item.title)).toEqual([
+			'Distribución por defecto',
+		])
 	})
 
 	it('keeps Permisos de Reportes under Administración', () => {

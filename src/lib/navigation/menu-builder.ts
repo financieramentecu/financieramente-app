@@ -35,7 +35,7 @@ const HIDDEN_FROM_READ_ONLY: ReadonlySet<string> = new Set(['Mis distribuciones'
 /** Permission behind each Liquidaciones sub-entry. */
 const LIQUIDACIONES_PERMISSION: Readonly<Record<string, string>> = {
 	Preliquidación: 'preliquidacion.ver',
-	Liquidación: 'liquidacion.liquidar',
+	Liquidación: 'liquidacion.liquidar_archivo',
 }
 
 /** Permission behind each Administración sub-entry. */
@@ -48,7 +48,7 @@ const ADMIN_SUBITEM_PERMISSION: Readonly<Record<string, string>> = {
 	'Origen Cliente': 'configuracion.catalogos',
 	'Config. Producto': 'configuracion.productos',
 	'Config. distribución de comisiones': 'configuracion.distribucion',
-	'Distribución por defecto': 'configuracion.distribucion',
+	'Distribución por defecto': 'configuracion.distribucion_defecto',
 	Descuentos: 'configuracion.catalogos',
 	'Columnas del Funnel de Leads': 'leads.configurar_funnel',
 	'Permisos de Reportes': 'reportes.permisos',

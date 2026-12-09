@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
 		}
 
 		const role = session.user?.role
-		if (!(await roleCan(role, 'liquidacion.liquidar'))) {
+		if (!(await roleCan(role, 'liquidacion.liquidar_archivo'))) {
 			return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 		}
 

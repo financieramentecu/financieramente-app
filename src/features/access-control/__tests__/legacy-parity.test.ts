@@ -52,7 +52,8 @@ const HOLDERS: Readonly<Record<string, readonly UserRole[]>> = {
 	'preliquidacion.procesar': [ADMIN, ASISTENTE],
 	'preliquidacion.rezagar': [ADMIN, ASISTENTE, ANALISTA],
 	'liquidacion.ver': [ADMIN, ASISTENTE, ANALISTA, AGENTE, CONSULTOR],
-	'liquidacion.liquidar': [ADMIN, ASISTENTE], // S5: not ANALISTA
+	'liquidacion.liquidar': [ADMIN, ASISTENTE, ANALISTA],
+	'liquidacion.liquidar_archivo': [ADMIN, ASISTENTE],
 	'liquidacion.notificar': [ADMIN, ASISTENTE],
 	'distribuciones.ver': [ADMIN, ASISTENTE, ANALISTA, AGENTE, CONSULTOR],
 	'calculadora.usar': [ADMIN, ASISTENTE, ANALISTA, AGENTE, CONSULTOR],
@@ -67,6 +68,7 @@ const HOLDERS: Readonly<Record<string, readonly UserRole[]>> = {
 	'partners.gestionar': [ADMIN],
 	'configuracion.catalogos': [ADMIN],
 	'configuracion.distribucion': [ADMIN],
+	'configuracion.distribucion_defecto': [ADMIN, ASISTENTE],
 	'roles.gestionar': [ADMIN],
 }
 

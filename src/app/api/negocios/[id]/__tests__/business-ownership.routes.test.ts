@@ -290,14 +290,14 @@ describe.each(ROUTES)('ownership: $name', (route) => {
 	})
 })
 
-describe('mark-novedad [PO]: MARK unchanged for internal users, PARTNER own only', () => {
+describe('mark-novedad [PO]: scoped for every role', () => {
 	const patch = (action: 'MARK' | 'UNMARK', id: number) =>
 		patchNovedad(json({ action }, 'PATCH'), ctx(id))
 
-	it('MARK stays unchanged for an AGENTE: no new scope check (reaches the status precondition)', async () => {
+	it('AGENTE cannot MARK a business outside their team', async () => {
 		state.user = { idUser: 1, role: 'AGENTE' }
-		// business 300 is foreign to the agent; fake status LIQUIDADO -> 409 precondition, NOT 403/404
-		expect((await patch('MARK', 300)).status).toBe(409)
+		expect((await patch('MARK', 300)).status).toBe(404)
+		expect(mocks.businessUpdate).not.toHaveBeenCalled()
 	})
 
 	it('MARK stays unchanged for ADMIN', async () => {
@@ -324,9 +324,8 @@ describe('mark-novedad [PO]: MARK unchanged for internal users, PARTNER own only
 		expect((await patch('MARK', 400)).status).toBe(409)
 	})
 
-	it('UNMARK keeps its ownership rule for an AGENTE on a foreign business (403)', async () => {
+	it('AGENTE cannot UNMARK a business outside their team', async () => {
 		state.user = { idUser: 1, role: 'AGENTE' }
-		// precondition (novedad NUEVA) is not met by the fake -> 409 first; ownership rule order is unchanged
-		expect((await patch('UNMARK', 300)).status).toBe(409)
+		expect((await patch('UNMARK', 300)).status).toBe(404)
 	})
 })

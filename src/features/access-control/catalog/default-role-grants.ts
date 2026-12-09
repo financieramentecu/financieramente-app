@@ -86,7 +86,8 @@ const ROWS: Readonly<Record<string, string>> = {
 	'preliquidacion.procesar': 'Y Y - - - -',
 	'preliquidacion.rezagar': 'Y Y Y - - -',
 	'liquidacion.ver': 'Y Y Y Y Y -', // every internal role; never PARTNER (SEC-03)
-	'liquidacion.liquidar': 'Y Y - - - -', // S5: Analista off by default
+	'liquidacion.liquidar': 'Y Y Y - - -',
+	'liquidacion.liquidar_archivo': 'Y Y - - - -',
 	'liquidacion.notificar': 'Y Y - - - -', // VERIFY
 
 	'distribuciones.ver': 'C C C E C -', // legacy global visibility (CONSULTOR too); only the menu hides it
@@ -105,6 +106,7 @@ const ROWS: Readonly<Record<string, string>> = {
 	'configuracion.catalogos': 'Y - - - - -', // S6
 	'configuracion.productos': 'Y - - - - -', // S6
 	'configuracion.distribucion': 'Y - - - - -', // S6
+	'configuracion.distribucion_defecto': 'Y Y - - - -',
 	'configuracion.correo': 'Y - - - - -',
 	'configuracion.tipos_documento': 'Y - - - - -',
 	'reportes.permisos': 'Y - - - - -',

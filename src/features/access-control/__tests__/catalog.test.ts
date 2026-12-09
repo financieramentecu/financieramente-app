@@ -76,19 +76,21 @@ describe('default role grants', () => {
 		expect(grants['aportes.ver']).toBeUndefined()
 	})
 
-	it('S5: ANALISTA_SOPORTE cannot liquidate by default', () => {
-		expect(
-			DEFAULT_ROLE_GRANTS.ANALISTA_SOPORTE['liquidacion.liquidar']
-		).toBeUndefined()
+	it('S5: ANALISTA_SOPORTE liquidates records but not whole files', () => {
+		const grants = DEFAULT_ROLE_GRANTS.ANALISTA_SOPORTE
+		expect(grants['liquidacion.liquidar']).toBeDefined()
+		expect(grants['liquidacion.liquidar_archivo']).toBeUndefined()
 	})
 
-	it('S6: ASISTENTE has no bulk load nor configuration/admin permissions by default', () => {
+	it('S6: ASISTENTE only keeps the default distribution among admin permissions', () => {
 		const grants = DEFAULT_ROLE_GRANTS.ASISTENTE_GERENCIA_OPERATIVA
 		const adminOnly = PERMISSION_CATALOG.filter((p) =>
 			/^(carga\.masiva|configuracion\.|usuarios\.|partners\.|roles\.)/.test(p.code)
 		)
 		expect(adminOnly.length).toBeGreaterThan(0)
+		expect(grants['configuracion.distribucion_defecto']).toBeDefined()
 		for (const permission of adminOnly) {
+			if (permission.code === 'configuracion.distribucion_defecto') continue
 			expect(grants[permission.code], permission.code).toBeUndefined()
 		}
 	})

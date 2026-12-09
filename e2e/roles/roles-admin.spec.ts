@@ -8,7 +8,7 @@ import { test, expect } from './fixtures'
  * tests verify that grants are stored, not that they are enforced.
  */
 const PASSWORD = process.env.E2E_ADMIN_PASSWORD
-const TOTAL_PERMISSIONS = 61
+const TOTAL_PERMISSIONS = 63
 const ROLE_NAME = `E2E Rol ${Date.now()}`
 const ADMIN_ROW = /Administrador/
 

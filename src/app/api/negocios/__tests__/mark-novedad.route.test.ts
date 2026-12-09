@@ -26,6 +26,10 @@ vi.mock('@/lib/prisma', () => ({
 	},
 }))
 vi.mock('@/features/negocios/services/user.service')
+// Data scope is covered by `business-ownership.routes.test.ts`.
+vi.mock('@/features/negocios/services/business-access.service', () => ({
+	assertBusinessAccess: vi.fn(async () => ({ ok: true, idOwner: 1 })),
+}))
 vi.mock('@/features/negocios/lib/business-api.schemas', () => ({
 	markNovedadSchema: {
 		safeParse: vi.fn(),

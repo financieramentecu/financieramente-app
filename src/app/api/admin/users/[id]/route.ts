@@ -10,11 +10,11 @@ import {
 } from '@/features/admin/users/lib/partner-guard'
 import { Prisma } from '@prisma/client'
 import {
-	ADMIN_ACCOUNT_ERROR,
 	CUSTOM_ROLE_INACTIVE_ERROR,
-	isAdminAccountProtected,
+	INACTIVE_ROLE_ERROR,
 	isInactiveCustomRole,
 	roleChangeRejection,
+	userEditRejection,
 } from '@/features/admin/users/lib/admin-account-guard'
 
 /**
@@ -228,6 +228,14 @@ export async function PUT(
 			)
 		}
 
+		const editRejection = userEditRejection(session.user, {
+			idUser: userId,
+			roleCode: existingUser.role?.code,
+		})
+		if (editRejection) {
+			return NextResponse.json({ success: false, error: editRejection }, { status: 403 })
+		}
+
 		const existingCategory = await fetchCategorySummary(
 			existingUser.idCategory
 		)
@@ -236,15 +244,6 @@ export async function PUT(
 		const updateData: Prisma.UserUpdateInput = {}
 
 		if (typeof active === 'boolean') {
-			if (
-				active !== existingUser.active &&
-				isAdminAccountProtected(session.user.role, existingUser.role?.code)
-			) {
-				return NextResponse.json(
-					{ success: false, error: ADMIN_ACCOUNT_ERROR },
-					{ status: 403 }
-				)
-			}
 			updateData.active = active
 		}
 
@@ -296,6 +295,9 @@ export async function PUT(
 					if (rejection) {
 						return NextResponse.json({ success: false, error: rejection }, { status: 403 })
 					}
+				}
+				if (role.idRole !== existingUser.idRole && role.active === false) {
+					return NextResponse.json({ success: false, error: INACTIVE_ROLE_ERROR }, { status: 409 })
 				}
 				if (role.idRole !== existingUser.idRole && isInactiveCustomRole(role)) {
 					return NextResponse.json(

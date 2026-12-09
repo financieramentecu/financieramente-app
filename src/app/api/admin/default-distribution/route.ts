@@ -29,7 +29,7 @@ async function requireAdmin() {
 			),
 		}
 	}
-	if (!(await roleCan(session.user.role, 'configuracion.distribucion'))) {
+	if (!(await roleCan(session.user.role, 'configuracion.distribucion_defecto'))) {
 		return {
 			session: null,
 			response: NextResponse.json(
