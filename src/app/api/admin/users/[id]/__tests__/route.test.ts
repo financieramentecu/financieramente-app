@@ -258,3 +258,123 @@ describe('PUT /api/admin/users/[id] — role assignment needs role management', 
 		expect(response.status).not.toBe(403)
 	})
 })
+
+describe('PUT /api/admin/users/[id] — account edit rule', () => {
+	const ADMIN_ROLE = { idRole: 1, code: 'ADMIN', name: 'Administrador' }
+	const targetUser = (overrides: Record<string, unknown>) => ({
+		idUser: 1,
+		idRole: 5,
+		idLevel: null,
+		role: AGENTE_ROLE,
+		leader: null,
+		email: 'user@test.com',
+		active: true,
+		...overrides,
+	})
+	const actAs = (role: string, id = '99') =>
+		vi.mocked(requireRolePermission).mockResolvedValue({
+			ok: true,
+			session: { user: { id, role } },
+		} as never)
+
+	beforeEach(() => {
+		vi.clearAllMocks()
+	})
+
+	it('rejects a non-ADMIN editing their own account, for any field', async () => {
+		actAs('USER_MANAGER', '99')
+		vi.mocked(prisma.user.findUnique).mockResolvedValue(
+			targetUser({ idUser: 99 }) as never
+		)
+
+		const response = await PUT(
+			buildRequest({ canViewOthersCrm: true }),
+			buildParams('99')
+		)
+
+		expect(response.status).toBe(403)
+		const json = await response.json()
+		expect(json.error).toMatch(/propia cuenta/)
+		expect(prisma.user.update).not.toHaveBeenCalled()
+	})
+
+	it('rejects a non-ADMIN editing an ADMIN account, for any field', async () => {
+		actAs('USER_MANAGER')
+		vi.mocked(prisma.user.findUnique).mockResolvedValue(
+			targetUser({ idRole: 1, role: ADMIN_ROLE }) as never
+		)
+
+		const response = await PUT(
+			buildRequest({ canViewOthersCrm: true }),
+			buildParams('1')
+		)
+
+		expect(response.status).toBe(403)
+		const json = await response.json()
+		expect(json.error).toMatch(/cuenta Administrador/)
+		expect(prisma.user.update).not.toHaveBeenCalled()
+	})
+
+	it('lets an ADMIN edit their own account', async () => {
+		actAs('ADMIN', '99')
+		vi.mocked(prisma.user.findUnique).mockResolvedValue(
+			targetUser({ idUser: 99, idRole: 1, role: ADMIN_ROLE }) as never
+		)
+
+		const response = await PUT(
+			buildRequest({ canViewOthersCrm: true }),
+			buildParams('99')
+		)
+
+		expect(response.status).not.toBe(403)
+	})
+})
+
+describe('PUT /api/admin/users/[id] — inactive roles', () => {
+	const agenteUser = {
+		idUser: 1,
+		idRole: 5,
+		idLevel: null,
+		role: AGENTE_ROLE,
+		leader: null,
+		email: 'user@test.com',
+		active: true,
+	}
+
+	beforeEach(() => {
+		vi.clearAllMocks()
+		vi.mocked(requireRolePermission).mockResolvedValue({
+			ok: true,
+			session: { user: { id: '99', role: 'ROLE_MANAGER' } },
+		} as never)
+		vi.mocked(prisma.user.findUnique).mockResolvedValue(agenteUser as never)
+	})
+
+	it('answers 409 when assigning a deactivated role', async () => {
+		vi.mocked(prisma.role.findUnique).mockResolvedValue({
+			...CONSULTOR_ROLE,
+			active: false,
+		} as never)
+
+		const response = await PUT(buildRequest({ roleId: 9 }), buildParams('1'))
+
+		expect(response.status).toBe(409)
+		const json = await response.json()
+		expect(json.error).toBe('El rol está inactivo')
+		expect(prisma.user.update).not.toHaveBeenCalled()
+	})
+
+	it('answers 409 when assigning a custom role while grants are not served from the database', async () => {
+		vi.mocked(prisma.role.findUnique).mockResolvedValue({
+			idRole: 20,
+			code: 'CUSTOM_ROLE',
+			name: 'Personalizado',
+			active: true,
+		} as never)
+
+		const response = await PUT(buildRequest({ roleId: 20 }), buildParams('1'))
+
+		expect(response.status).toBe(409)
+		expect(prisma.user.update).not.toHaveBeenCalled()
+	})
+})
