@@ -20,7 +20,7 @@ import { markNovedadSchema } from '@/features/negocios/lib/business-api.schemas'
 import { getCurrentUserByEmail } from '@/features/negocios/services/user.service'
 import { assertBusinessAccess } from '@/features/negocios/services/business-access.service'
 import { businessAccessDeniedResponse } from '@/features/negocios/lib/business-access-http'
-import { UserRole, isReadOnlyRole } from '@/features/auth/lib/roles'
+import { roleCan } from '@/features/access-control/services/role-permission-check'
 import {
 	logAuditEvent,
 	AuditAction,
@@ -33,18 +33,9 @@ interface RouteParams {
 }
 
 /**
- * Roles que pueden desmarcar la novedad de cualquier negocio, sin importar
- * quién es el Money Strategist dueño (bypass de ownership en UNMARK).
- */
-const UNMARK_OWNERSHIP_BYPASS_ROLES = [
-	UserRole.ADMIN,
-	UserRole.ASISTENTE_GERENCIA_OPERATIVA,
-]
-
-/**
  * PATCH /api/negocios/[id]/mark-novedad
  * Marca ("MARK") o desmarca ("UNMARK") la novedad de un negocio.
- * MARK: cualquier usuario autenticado puede marcar. UNMARK: el Money Strategist
+ * MARK: requiere `novedades.marcar` y acceso al negocio según su alcance. UNMARK: el Money Strategist
  * dueño del negocio, o ADMIN/ASISTENTE_GERENCIA_OPERATIVA sin restricción de ownership.
  */
 export async function PATCH(
@@ -97,24 +88,23 @@ export async function PATCH(
 			)
 		}
 
-		if (isReadOnlyRole(currentUser.role?.code)) {
+		if (!(await roleCan(currentUser.role?.code, 'novedades.marcar'))) {
 			return NextResponse.json(
 				{ data: null, error: 'Sin permisos' },
 				{ status: 403 }
 			)
 		}
 
-		// [PO] PARTNER may MARK/UNMARK only their own businesses. MARK stays
-		// unchanged for internal users (no scope check).
-		if (currentUser.role?.code === UserRole.PARTNER) {
-			const access = await assertBusinessAccess({
-				user: currentUser,
-				businessId,
-				mode: 'write',
-			})
-			if (!access.ok) {
-				return businessAccessDeniedResponse(access.reason)
-			}
+		// Marking follows the data scope of `novedades.marcar` for every role.
+		// `read` mode: marking must not also demand `negocios.editar`.
+		const access = await assertBusinessAccess({
+			user: currentUser,
+			businessId,
+			mode: 'read',
+			permission: 'novedades.marcar',
+		})
+		if (!access.ok) {
+			return businessAccessDeniedResponse(access.reason)
 		}
 
 		// Verificar que el negocio existe
@@ -155,8 +145,10 @@ export async function PATCH(
 				)
 			}
 
-			const userRole = currentUser.role?.code as UserRole
-			const canBypassOwnership = UNMARK_OWNERSHIP_BYPASS_ROLES.includes(userRole)
+			const canBypassOwnership = await roleCan(
+				currentUser.role?.code,
+				'novedades.desmarcar_ajenas'
+			)
 
 			if (!canBypassOwnership && existingBusiness.idUser !== currentUser.idUser) {
 				return NextResponse.json(

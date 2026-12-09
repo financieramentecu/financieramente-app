@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import { requireRole } from '@/lib/auth/require-role'
-import { UserRole } from '@/features/auth/lib/roles'
+import { requireRolePermission } from '@/lib/auth/require-role'
 import { logAuditEvent, AuditAction } from '@/features/auth/lib/audit-logger'
 import { sendTemplatedEmail } from '@/features/email/lib/email-service'
 import { Prisma } from '@prisma/client'
@@ -9,6 +8,14 @@ import {
 	PARTNER_MANAGED_ERROR,
 	isPartnerAccount,
 } from '@/features/admin/users/lib/partner-guard'
+import {
+	ADMIN_ACCOUNT_ERROR,
+	CUSTOM_ROLE_INACTIVE_ERROR,
+	INACTIVE_ROLE_ERROR,
+	isAdminAccountProtected,
+	isInactiveCustomRole,
+	roleChangeRejection,
+} from '@/features/admin/users/lib/admin-account-guard'
 
 /**
  * POST /api/admin/users/[id]/activate
@@ -19,7 +26,7 @@ export async function POST(
 	request: Request,
 	{ params }: { params: Promise<{ id: string }> }
 ) {
-	const guard = await requireRole([UserRole.ADMIN])
+	const guard = await requireRolePermission('usuarios.activar')
 	if (!guard.ok) {
 		return guard.response
 	}
@@ -59,6 +66,13 @@ export async function POST(
 			)
 		}
 
+		if (isAdminAccountProtected(session.user.role, user.role?.code)) {
+			return NextResponse.json(
+				{ success: false, error: ADMIN_ACCOUNT_ERROR },
+				{ status: 403 }
+			)
+		}
+
 		if (user.active) {
 			return NextResponse.json(
 				{ success: false, error: 'El usuario ya está activo' },
@@ -79,6 +93,25 @@ export async function POST(
 				return NextResponse.json(
 					{ success: false, error: 'Rol no encontrado' },
 					{ status: 400 }
+				)
+			}
+			if (role.idRole !== user.idRole) {
+				const rejection = await roleChangeRejection(
+					session.user.role,
+					user.role?.code,
+					role.code
+				)
+				if (rejection) {
+					return NextResponse.json({ success: false, error: rejection }, { status: 403 })
+				}
+			}
+			if (role.idRole !== user.idRole && role.active === false) {
+				return NextResponse.json({ success: false, error: INACTIVE_ROLE_ERROR }, { status: 409 })
+			}
+			if (role.idRole !== user.idRole && isInactiveCustomRole(role)) {
+				return NextResponse.json(
+					{ success: false, error: CUSTOM_ROLE_INACTIVE_ERROR },
+					{ status: 409 }
 				)
 			}
 			updateData.idRole = role.idRole

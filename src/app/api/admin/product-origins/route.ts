@@ -1,9 +1,13 @@
+import { requireGrant } from '@/lib/auth/require-role'
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { createClientOriginSchema } from '@/features/origins/lib/origins-schemas'
 import { z } from 'zod'
 
 export async function GET(request: Request) {
+	const access = await requireGrant()
+	if (!access.ok) return access.response
+
 	try {
 		const { searchParams } = new URL(request.url)
 		const search = searchParams.get('search')
@@ -38,6 +42,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+	const access = await requireGrant('configuracion.catalogos_origen')
+	if (!access.ok) return access.response
+
 	try {
 		const body = await request.json()
 		const data = createClientOriginSchema.parse(body)

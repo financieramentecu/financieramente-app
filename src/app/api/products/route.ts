@@ -1,3 +1,4 @@
+import { requireGrant } from '@/lib/auth/require-role'
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { createProductSchema } from '@/features/product/lib/product-schemas'
@@ -30,6 +31,9 @@ import {
  * Lista productos con paginación y búsqueda
  */
 export async function GET(request: Request) {
+	const access = await requireGrant()
+	if (!access.ok) return access.response
+
 	try {
 		const { searchParams } = new URL(request.url)
 		const search = searchParams.get('search')
@@ -92,6 +96,9 @@ export async function GET(request: Request) {
  * Crea un nuevo producto
  */
 export async function POST(request: Request) {
+	const access = await requireGrant('configuracion.productos')
+	if (!access.ok) return access.response
+
 	try {
 		const session = await auth()
 		if (!session?.user) {

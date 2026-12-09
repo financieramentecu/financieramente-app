@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { requireRole } from '@/lib/auth/require-role'
-import { UserRole } from '@/features/auth/lib/roles'
+import { requirePermission } from '@/features/access-control/services/require-permission'
 import { importGhlPage } from '@/features/leads/ghl/ghl-import.service'
 import { POST } from '../route'
 
-vi.mock('@/lib/auth/require-role', () => ({ requireRole: vi.fn() }))
+vi.mock('@/features/access-control/services/require-permission', () => ({
+	requirePermission: vi.fn(),
+}))
 vi.mock('@/features/leads/ghl/ghl-import.service', () => ({
 	importGhlPage: vi.fn(),
 	GhlImportConflictError: class extends Error {},
@@ -43,9 +44,10 @@ function request(body: unknown, token?: string) {
 }
 
 function mockAdmin() {
-	vi.mocked(requireRole).mockResolvedValue({
+	vi.mocked(requirePermission).mockResolvedValue({
 		ok: true,
-		session: { user: { email: 'admin@example.test' }, expires: '' },
+		session: { user: { email: 'admin@example.test' }, expires: '' } as never,
+		grants: {},
 	})
 }
 
@@ -66,13 +68,13 @@ describe('POST /api/leads/ghl-import', () => {
 	})
 
 	it('requires an administrator before invoking n8n', async () => {
-		vi.mocked(requireRole).mockResolvedValue({
+		vi.mocked(requirePermission).mockResolvedValue({
 			ok: false,
 			response: NextResponse.json({}, { status: 403 }),
 		})
 		const response = await POST(request({ mode: 'import' }))
 		expect(response.status).toBe(403)
-		expect(requireRole).toHaveBeenCalledWith([UserRole.ADMIN])
+		expect(requirePermission).toHaveBeenCalledWith('leads.importar_ghl')
 		expect(client).not.toHaveBeenCalled()
 		expect(importGhlPage).not.toHaveBeenCalled()
 	})
@@ -146,7 +148,7 @@ describe('POST /api/leads/ghl-import', () => {
 		expect(response.status).toBe(200)
 		expect(await response.json()).toEqual({ data: summary })
 		expect(importGhlPage).toHaveBeenCalledWith(batch)
-		expect(requireRole).not.toHaveBeenCalled()
+		expect(requirePermission).not.toHaveBeenCalled()
 		expect(client).not.toHaveBeenCalled()
 	})
 
@@ -155,7 +157,7 @@ describe('POST /api/leads/ghl-import', () => {
 		expect(
 			(await POST(request({ mode: 'import' }, CALLBACK_TOKEN))).status
 		).toBe(400)
-		expect(requireRole).not.toHaveBeenCalled()
+		expect(requirePermission).not.toHaveBeenCalled()
 		expect(client).not.toHaveBeenCalled()
 		expect(importGhlPage).not.toHaveBeenCalled()
 	})

@@ -3,8 +3,7 @@
 import * as React from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useSession } from 'next-auth/react'
-import { canManageCrm } from '@/features/leads/crm/crm-policy'
-import { isWriteBypassRole, UserRole } from '@/features/auth/lib/roles'
+import { usePermissions } from '@/features/shared/hooks/use-permissions'
 import { LeadsBoard } from '@/features/leads/components/leads-board'
 import { ActivitiesAgenda } from '@/features/leads/agenda/activities-agenda'
 import { LeadsTable } from '@/features/leads/table/leads-table'
@@ -36,10 +35,12 @@ export function CrmTabs({ ghlImportEnabled = false }: { ghlImportEnabled?: boole
 			current.includes(activeTab) ? current : [...current, activeTab]
 		)
 	}
-	const canManage = canManageCrm(session?.user?.role)
+	const { can, scope } = usePermissions()
+	const canManage = can('leads.gestionar')
 	const companyReadOnly =
-		session?.user?.canViewOthersCrm === true && !isWriteBypassRole(session?.user?.role)
-	const canExport = canManage && !companyReadOnly
+		session?.user?.canViewOthersCrm === true && scope('leads.gestionar') !== 'COMPANY'
+	const canConfigure = can('leads.configurar_crm')
+	const canExport = can('leads.exportar') && !companyReadOnly
 	const sheet = useLeadDetailSheet()
 	const [activityFocus, setActivityFocus] = React.useState<ActivityFocus | null>(null)
 	const [activityRevision, setActivityRevision] = React.useState(0)
@@ -68,7 +69,7 @@ export function CrmTabs({ ghlImportEnabled = false }: { ghlImportEnabled?: boole
 					{visitedTabs.includes('pipeline') && (
 						<LeadsBoard
 							canMove={canManage}
-							canImportGhl={ghlImportEnabled && session?.user?.role === UserRole.ADMIN}
+							canImportGhl={ghlImportEnabled && can('leads.importar_ghl')}
 							onGhlImported={() => setGhlRevision((value) => value + 1)}
 						/>
 					)}
@@ -79,7 +80,7 @@ export function CrmTabs({ ghlImportEnabled = false }: { ghlImportEnabled?: boole
 							refreshKey={ghlRevision}
 							onOpenLead={(idLead) => void openLead(idLead)}
 							fieldsEnabled={isFlagEnabled('crm_lead_fields')}
-							canConfigure={canManage}
+							canConfigure={canConfigure}
 							canExport={canExport}
 						/>
 					)}
@@ -88,7 +89,7 @@ export function CrmTabs({ ghlImportEnabled = false }: { ghlImportEnabled?: boole
 					{visitedTabs.includes('activities') && (
 						<ActivitiesAgenda
 							canMove={canManage}
-							canConfigure={canManage}
+							canConfigure={canConfigure}
 							onOpenLead={(idLead, leadName) => {
 								setActivityFocus(null)
 								void openLead(idLead, leadName)

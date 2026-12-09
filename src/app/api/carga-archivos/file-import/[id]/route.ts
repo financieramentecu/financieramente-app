@@ -1,3 +1,4 @@
+import { requireGrant } from '@/lib/auth/require-role'
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth/nextauth'
 import { prisma } from '@/lib/prisma'
@@ -18,6 +19,9 @@ export async function GET(
 	request: NextRequest,
 	{ params }: { params: Promise<{ id: string }> }
 ) {
+	const access = await requireGrant('carga.masiva', 'carga.historial')
+	if (!access.ok) return access.response
+
 	try {
 		const session = await auth()
 		if (!session?.user?.id) {
@@ -111,6 +115,9 @@ export async function DELETE(
 	request: NextRequest,
 	{ params }: { params: Promise<{ id: string }> }
 ) {
+	const access = await requireGrant('carga.masiva')
+	if (!access.ok) return access.response
+
 	try {
 		const session = await auth()
 		if (!session?.user?.id) {
