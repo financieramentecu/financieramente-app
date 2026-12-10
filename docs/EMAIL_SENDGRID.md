@@ -9,7 +9,7 @@ Agregar a `.env.local`:
 ```env
 SENDGRID_API_KEY=SG.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 SENDGRID_FROM_EMAIL=noreply@financieramente.com
-SENDGRID_FROM_NAME=Financieramente
+SENDGRID_FROM_NAME="Money Hub"
 SENDGRID_TEMPLATE_ID=d-7bddba2ac2ba49ff952c4c2c689d55b7
 ```
 

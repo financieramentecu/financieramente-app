@@ -91,7 +91,7 @@ function AccessDeniedContent() {
 						<div className="flex items-center justify-center">
 							<Image
 								src="/brand/logo-on-light.svg"
-								alt="Financieramente"
+								alt="Money Hub"
 								width={220}
 								height={48}
 								className="h-10 w-auto"

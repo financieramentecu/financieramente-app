@@ -10,10 +10,10 @@ export type PartnerActivationEmailParams = AccountLinkEmailParams
 
 const CONTENT = {
 	path: '/activate-account',
-	subject: 'Activa tu cuenta - Financieramente',
+	subject: 'Activa tu cuenta - Money Hub',
 	title: 'Activa tu cuenta',
 	intro:
-		'Te damos la bienvenida a Financieramente. Para comenzar, activa tu cuenta y crea tu contraseña con el siguiente enlace.',
+		'Te damos la bienvenida a Money Hub. Para comenzar, activa tu cuenta y crea tu contraseña con el siguiente enlace.',
 	ctaLabel: 'Activar mi cuenta',
 	validity: '72 horas',
 	footnote:

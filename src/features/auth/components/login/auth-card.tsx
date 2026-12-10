@@ -21,8 +21,8 @@ interface AuthCardProps {
 
 export function AuthCard({
 	className,
-	title = 'Financiera',
-	highlight = 'mente',
+	title = 'Money',
+	highlight = 'Hub',
 	children,
 	footer,
 	logoSrc,

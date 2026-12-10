@@ -111,8 +111,8 @@ export async function POST(request: Request) {
 			// Enviar email tradicional de prueba
 			const result = await sendEmail({
 				to: body.to,
-				subject: '🧪 Email de Prueba - Financieramente',
-				text: `Este es un email de prueba del sistema Financieramente.
+				subject: '🧪 Email de Prueba - Money Hub',
+				text: `Este es un email de prueba del sistema Money Hub.
 
 Si recibes este mensaje, significa que la configuración de SendGrid está funcionando correctamente.
 
@@ -174,7 +174,7 @@ Detalles:
 <body>
 	<div class="header">
 		<h1>🧪 Email de Prueba</h1>
-		<p>Sistema Financieramente</p>
+		<p>Sistema Money Hub</p>
 	</div>
 	<div class="content">
 		<p><span class="badge">✅ Configuración Exitosa</span></p>
@@ -196,7 +196,7 @@ Detalles:
 	</div>
 	<div class="footer">
 		<p>Este es un email de prueba generado automáticamente.</p>
-		<p>Financieramente © ${new Date().getFullYear()}</p>
+		<p>Money Hub © ${new Date().getFullYear()}</p>
 	</div>
 </body>
 </html>

@@ -59,7 +59,7 @@ export function renderAccountLinkHTML(
 
 	return buildEmailTemplate({
 		title: content.title,
-		subtitle: 'Sistema Financieramente',
+		subtitle: 'Sistema Money Hub',
 		logoUrl,
 		content: body,
 		showLogoImage: true,
@@ -73,7 +73,7 @@ export function renderAccountLinkPlainText(
 	const link = buildLink(params.baseUrl, content.path, params.rawToken)
 	return `
 ${content.title}
-Sistema Financieramente
+Sistema Money Hub
 
 Hola ${params.userName},
 
@@ -86,7 +86,7 @@ Este enlace es válido por ${content.validity} y solo puede usarse una vez.
 
 ${content.footnote}
 
-Este es un correo automático del sistema Financieramente.
+Este es un correo automático del sistema Money Hub.
 	`.trim()
 }
 

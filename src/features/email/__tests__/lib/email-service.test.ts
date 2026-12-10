@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { sendEmail, sendTemplatedEmail } from '../../lib/email-service'
 import sgMail from '@sendgrid/mail'
+import { SendGridConfig } from '../../lib/sendgrid-config'
 
 // Mock SendGrid
 vi.mock('@sendgrid/mail', () => ({
@@ -26,6 +27,15 @@ describe('Email Service', () => {
 
 	afterEach(() => {
 		process.env = originalEnv
+	})
+
+	it.each([
+		['', 'Money Hub'],
+		['Financieramente', 'Money Hub'],
+		['Test Sender', 'Test Sender'],
+	])('resolves sender name %j to %j', (configured, expected) => {
+		process.env.SENDGRID_FROM_NAME = configured
+		expect(SendGridConfig.getFromName()).toBe(expected)
 	})
 
 	describe('sendEmail', () => {

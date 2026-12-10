@@ -14,7 +14,7 @@ const inter = Inter({
 })
 
 export const metadata: Metadata = {
-	title: 'Financieramente - Plataforma de Liquidación de Comisiones',
+	title: 'Money Hub - Plataforma de Liquidación de Comisiones',
 	description: 'Sistema de gestión y liquidación de comisiones financieras',
 	icons: {
 		icon: '/brand/isotipo.svg',
