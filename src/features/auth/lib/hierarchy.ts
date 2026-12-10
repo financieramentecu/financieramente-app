@@ -38,12 +38,11 @@ interface RawUserId {
  * and returned as a plain array sorted ascending.
  */
 export async function getAccessibleUserIds(
-	viewerId: number,
-	db: Pick<typeof prisma, '$queryRaw'> = prisma
+	viewerId: number
 ): Promise<number[]> {
 	if (!Number.isFinite(viewerId) || viewerId <= 0) return []
 
-	const rows = await db.$queryRaw<RawUserId[]>`
+	const rows = await prisma.$queryRaw<RawUserId[]>`
 		WITH RECURSIVE descendants AS (
 			SELECT id_user, 0 AS depth
 			FROM "public"."user"

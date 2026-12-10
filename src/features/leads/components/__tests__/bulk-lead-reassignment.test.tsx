@@ -31,27 +31,27 @@ it.each([
 				})
 			return Response.json({
 				data: [
-					{ idUser: 2, name: 'Laura' },
-					{ idUser: 3, name: 'Ana' },
+					{ idUser: 2, name: 'Laura', active: false },
+					{ idUser: 3, name: 'Ana', active: true },
 				],
 			})
 		})
 		vi.stubGlobal('fetch', fetchMock)
 		const onReassigned = vi.fn()
 		render(<BulkLeadReassignment onReassigned={onReassigned} />)
+		expect(fetchMock).not.toHaveBeenCalled()
 
 		fireEvent.click(
 			await screen.findByRole('button', { name: 'Reasignar cartera' })
 		)
-		fireEvent.click(
-			screen.getByRole('combobox', { name: 'Money Strategy de origen' })
-		)
+		await waitFor(() => expect(screen.getByRole('combobox', { name: 'Money Strategy de origen' })).toBeEnabled())
+		fireEvent.click(screen.getByRole('combobox', { name: 'Money Strategy de origen' }))
 		fireEvent.change(
 			screen.getByRole('textbox', { name: 'Buscar Money Strategy de origen' }),
 			{ target: { value: 'Lau' } }
 		)
 		expect(screen.queryByRole('option', { name: 'Ana' })).toBeNull()
-		fireEvent.click(screen.getByRole('option', { name: 'Laura' }))
+		fireEvent.click(screen.getByRole('option', { name: 'Laura (inactivo)' }))
 		const initial = await screen.findByRole('checkbox', {
 			name: 'Lead inicial',
 		})
@@ -76,11 +76,15 @@ it.each([
 		fireEvent.click(
 			screen.getByRole('combobox', { name: 'Money Strategy de destino' })
 		)
-		expect(screen.queryByRole('option', { name: 'Laura' })).toBeNull()
+		expect(screen.queryByRole('option', { name: 'Laura (inactivo)' })).toBeNull()
 		fireEvent.click(screen.getByRole('option', { name: 'Ana' }))
 		fireEvent.click(
 			screen.getByRole('button', { name: `Reasignar ${expectedTotal} leads` })
 		)
+		const confirmation = await screen.findByRole('alertdialog')
+		expect(confirmation).toHaveTextContent(`${expectedTotal} leads de Laura (inactivo) a Ana`)
+		expect(fetchMock.mock.calls.some(([, options]) => options?.method === 'POST')).toBe(false)
+		fireEvent.click(screen.getByRole('button', { name: 'Confirmar reasignación' }))
 		await waitFor(() => expect(onReassigned).toHaveBeenCalledOnce())
 		expect(fetchMock).toHaveBeenLastCalledWith(
 			'/api/crm/lead-reassignment',

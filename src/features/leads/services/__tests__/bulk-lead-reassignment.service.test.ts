@@ -3,10 +3,10 @@ import {
 	getReassignmentScope,
 	reassignLeadPortfolio,
 } from '../bulk-lead-reassignment.service'
+import { logAuditEvent } from '@/features/auth/lib/audit-logger'
 import { propagatePersonGroupOwner } from '../lead-person-group.service'
 
 const tx = vi.hoisted(() => ({
-	$queryRaw: vi.fn(),
 	user: { count: vi.fn() },
 	lead: { count: vi.fn(), findMany: vi.fn() },
 	leadLink: { findFirst: vi.fn() },
@@ -23,38 +23,21 @@ vi.mock('@/features/auth/lib/audit-logger', () => ({
 	logAuditEvent: vi.fn(),
 }))
 
-const activeMoneyStrategies = { active: true, role: { code: 'AGENTE' } }
-const leader = { idUser: 1, roleCode: 'AGENTE' }
+const leader = { idUser: 1, manageableUserIds: [1, 2, 3] }
 const ctx = { userId: 1, email: 'lider@example.com' }
 
 beforeEach(() => {
 	vi.resetAllMocks()
 	transaction.mockImplementation((callback) => callback(tx))
-	tx.$queryRaw.mockResolvedValue([
-		{ id_user: 1 },
-		{ id_user: 2 },
-		{ id_user: 3 },
-	])
 	tx.user.count.mockResolvedValue(2)
 	tx.lead.count.mockResolvedValue(2)
 	tx.leadLink.findFirst.mockResolvedValue(null)
 })
 
-it('uses only descendants for non-admin roles, including global CRM roles', async () => {
-	expect(
-		await getReassignmentScope({ ...leader, roleCode: 'ANALISTA_SOPORTE' })
-	).toEqual({
-		...activeMoneyStrategies,
-		idUser: { in: [2, 3] },
-	})
-	expect(await getReassignmentScope({ ...leader, roleCode: 'ADMIN' })).toEqual(
-		activeMoneyStrategies
-	)
-	tx.$queryRaw.mockResolvedValue([{ id_user: 1 }])
-	expect(await getReassignmentScope(leader)).toEqual({
-		...activeMoneyStrategies,
-		idUser: { in: [] },
-	})
+it('limits leaders to manageable descendants and requires the explicit global grant', () => {
+	expect(getReassignmentScope(leader)).toEqual({ idUser: { in: [2, 3] } })
+	expect(getReassignmentScope({ ...leader, canReassignAnyStrategy: true })).toEqual({})
+	expect(getReassignmentScope({ ...leader, manageableUserIds: [] })).toEqual({ idUser: { in: [] } })
 })
 
 it.each([
@@ -68,8 +51,8 @@ it.each([
 	expect(tx.user.count).toHaveBeenCalledWith({
 		where: {
 			AND: [
-				{ ...activeMoneyStrategies, idUser: { in: [2, 3] } },
-				{ idUser: { in: [source, target] } },
+				{ idUser: { in: [2, 3] } },
+				{ OR: [{ idUser: source }, { idUser: target, active: true }] },
 			],
 		},
 	})
@@ -77,11 +60,15 @@ it.each([
 	expect(propagatePersonGroupOwner).not.toHaveBeenCalled()
 })
 
-it('moves the entire active portfolio in one transaction and records the actor', async () => {
+it('allows an inactive source and records the audit inside the transfer transaction', async () => {
 	tx.lead.findMany.mockResolvedValue([{ idLead: 11 }, { idLead: 12 }])
 	await expect(reassignLeadPortfolio(leader, 2, 3, 2, ctx)).resolves.toEqual({
 		count: 2,
 	})
+	expect(tx.user.count).toHaveBeenCalledWith({
+		where: { AND: [{ idUser: { in: [2, 3] } }, { OR: [{ idUser: 2 }, { idUser: 3, active: true }] }] },
+	})
+	expect(logAuditEvent).toHaveBeenCalledWith(expect.objectContaining({ userId: ctx.userId }), tx)
 	expect(transaction).toHaveBeenCalledWith(expect.any(Function), {
 		isolationLevel: 'Serializable',
 		timeout: 30_000,
@@ -106,7 +93,7 @@ it('rejects a changed portfolio and active links outside it before updating anyt
 	await expect(
 		reassignLeadPortfolio(leader, 2, 3, 1, ctx)
 	).rejects.toMatchObject({ status: 409 })
-	tx.leadLink.findFirst.mockResolvedValue({ idLead: 11 })
+	tx.leadLink.findFirst.mockResolvedValue({ lead: { idLead: 11, idUser: 2 }, relatedLead: { idLead: 12 } })
 	await expect(
 		reassignLeadPortfolio(leader, 2, 3, 2, ctx)
 	).rejects.toMatchObject({ status: 409 })
@@ -157,7 +144,7 @@ it('rejects the entire selection if any selected lead moved or a linked lead was
 	await expect(
 		reassignLeadPortfolio(leader, 2, 3, 2, ctx, [11, 12])
 	).rejects.toMatchObject({ status: 409 })
-	tx.leadLink.findFirst.mockResolvedValue({ idLead: 11 })
+	tx.leadLink.findFirst.mockResolvedValue({ lead: { idLead: 11, idUser: 2 }, relatedLead: { idLead: 12 } })
 	await expect(
 		reassignLeadPortfolio(leader, 2, 3, 2, ctx, [11, 12])
 	).rejects.toMatchObject({ status: 409 })

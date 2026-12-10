@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { Prisma } from '@prisma/client'
 import { z } from 'zod'
 import {
+	actorLeadsMoneyStrategies,
 	crmErrorResponse,
 	readJsonBody,
 	requireCrmActor,
@@ -25,7 +26,7 @@ const transferBody = z
 		sourceId: positiveInt,
 		targetId: positiveInt,
 		expectedTotal: positiveInt,
-		selectedLeadIds: z.array(positiveInt).min(1).optional(),
+		selectedLeadIds: z.array(positiveInt).min(1).max(5_000).optional(),
 	})
 	.refine(
 		({ sourceId, targetId, expectedTotal, selectedLeadIds }) =>
@@ -39,8 +40,10 @@ export async function GET(request: Request) {
 	try {
 		const guard = await requireCrmActor('crm_lead_table', { manage: true })
 		if (!guard.ok) return guard.response
+		if (!(await actorLeadsMoneyStrategies(guard.actor)))
+			return crmErrorResponse('Sin permisos para reasignar carteras.', 403)
 		const params = new URL(request.url).searchParams
-		const scope = await getReassignmentScope(guard.actor)
+		const scope = getReassignmentScope(guard.actor)
 		if (!params.has('sourceId')) {
 			return NextResponse.json({ data: await listReassignmentAdvisors(scope) })
 		}
@@ -61,10 +64,12 @@ export async function POST(request: Request) {
 	try {
 		const guard = await requireCrmActor('crm_lead_table', { manage: true })
 		if (!guard.ok) return guard.response
+		if (!(await actorLeadsMoneyStrategies(guard.actor)))
+			return crmErrorResponse('Sin permisos para reasignar carteras.', 403)
 		const body = transferBody.safeParse(await readJsonBody(request))
 		if (!body.success)
 			return crmErrorResponse(
-				'Selecciona dos Money Strategies diferentes y al menos un lead.',
+				'Selecciona dos Money Strategies diferentes y hasta 5.000 leads, o elige la cartera completa.',
 				400
 			)
 		const { sourceId, targetId, expectedTotal, selectedLeadIds } = body.data
@@ -88,6 +93,9 @@ export async function POST(request: Request) {
 				'La cartera cambió. Recarga la lista antes de reasignar.',
 				409
 			)
+		}
+		if (cause instanceof Prisma.PrismaClientKnownRequestError && cause.code === 'P2028') {
+			return crmErrorResponse('La operación agotó el tiempo. Recarga la cartera e intenta nuevamente.', 503)
 		}
 		console.error('Error reassigning CRM portfolio:', cause)
 		return crmErrorResponse('No fue posible reasignar la cartera.', 500)

@@ -81,6 +81,7 @@ export function CrmTabs({ ghlImportEnabled = false }: { ghlImportEnabled?: boole
 							onOpenLead={(idLead) => void openLead(idLead)}
 							fieldsEnabled={isFlagEnabled('crm_lead_fields')}
 							canConfigure={canConfigure}
+							canReassign={canManage}
 							canExport={canExport}
 						/>
 					)}

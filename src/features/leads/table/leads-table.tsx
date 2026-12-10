@@ -132,6 +132,7 @@ export function LeadsTable({
 	onOpenLead,
 	fieldsEnabled,
 	canConfigure = false,
+	canReassign = false,
 	canExport = true,
 	refreshKey = 0,
 }: {
@@ -139,6 +140,7 @@ export function LeadsTable({
 	fieldsEnabled: boolean
 	/** CRM managers see the tag / custom field settings. */
 	canConfigure?: boolean
+	canReassign?: boolean
 	/** Read-only viewers outside the sales tree can see the table, not download it. */
 	canExport?: boolean
 	refreshKey?: number
@@ -247,7 +249,7 @@ export function LeadsTable({
 					Sin actividad
 				</label>
 				<div className="ml-auto flex items-center gap-2">
-					{canConfigure && <BulkLeadReassignment onReassigned={reload} />}
+					{canReassign && <BulkLeadReassignment onReassigned={reload} />}
 					{fieldsEnabled && canConfigure && <CrmSettingsDialog />}
 					{canExport && (
 						<Button asChild size="sm" variant="outline">

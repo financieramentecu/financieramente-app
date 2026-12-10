@@ -1,29 +1,17 @@
 import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { AuditAction, logAuditEvent } from '@/features/auth/lib/audit-logger'
-import { getAccessibleUserIds } from '@/features/auth/lib/hierarchy'
-import { UserRole } from '@/features/auth/lib/roles'
+import type { CrmActor } from '@/lib/auth/require-crm-actor'
 import type { CrmRequestContext } from '@/features/leads/crm/crm-request-context'
 import { propagatePersonGroupOwner } from './lead-person-group.service'
 
 const REASSIGNMENT_PAGE_SIZE = 25
 
-interface ReassignmentActor {
-	readonly idUser: number
-	readonly roleCode: string | null | undefined
-}
+type ReassignmentActor = Pick<CrmActor, 'idUser' | 'manageableUserIds' | 'canReassignAnyStrategy'>
 
-export async function getReassignmentScope(
-	actor: ReassignmentActor,
-	db: Pick<typeof prisma, '$queryRaw'> = prisma
-): Promise<Prisma.UserWhereInput> {
-	const moneyStrategies = { active: true, role: { code: UserRole.AGENTE } }
-	if (actor.roleCode === UserRole.ADMIN) return moneyStrategies
-	const ids = await getAccessibleUserIds(actor.idUser, db)
-	return {
-		...moneyStrategies,
-		idUser: { in: ids.filter((id) => id !== actor.idUser) },
-	}
+export function getReassignmentScope(actor: ReassignmentActor): Prisma.UserWhereInput {
+	if (actor.canReassignAnyStrategy) return {}
+	return { idUser: { in: actor.manageableUserIds.filter((id) => id !== actor.idUser) } }
 }
 
 export class LeadReassignmentError extends Error {
@@ -59,12 +47,13 @@ export async function listReassignmentLeads(
 
 export async function listReassignmentAdvisors(scope: Prisma.UserWhereInput) {
 	const users = await prisma.user.findMany({
-		where: scope,
-		select: { idUser: true, name: true, lastName: true },
+		where: { ...scope, OR: [{ active: true }, { leads: { some: { active: true } } }] },
+		select: { idUser: true, name: true, lastName: true, active: true },
 		orderBy: [{ name: 'asc' }, { lastName: 'asc' }],
 	})
 	return users.map((user) => ({
 		idUser: user.idUser,
+		active: user.active,
 		name: [user.name, user.lastName].filter(Boolean).join(' ') || 'Sin nombre',
 	}))
 }
@@ -79,13 +68,15 @@ export async function reassignLeadPortfolio(
 ) {
 	const count = await prisma.$transaction(
 		async (tx) => {
-			const scope = await getReassignmentScope(actor, tx)
+			const scope = getReassignmentScope(actor)
 			const users = await tx.user.count({
-				where: { AND: [scope, { idUser: { in: [sourceId, targetId] } }] },
+				where: {
+					AND: [scope, { OR: [{ idUser: sourceId }, { idUser: targetId, active: true }] }],
+				},
 			})
 			if (users !== 2) {
 				throw new LeadReassignmentError(
-					'El origen y el destino deben estar dentro de tu equipo activo.',
+					'El origen debe estar en tu equipo y el destino debe estar activo y dentro de tu equipo.',
 					403
 				)
 			}
@@ -120,13 +111,20 @@ export async function reassignLeadPortfolio(
 						{ relatedLead: where, lead: outsideSelection },
 					],
 				},
-				select: { idLead: true },
+				select: {
+					lead: { select: { idLead: true, idUser: true } },
+					relatedLead: { select: { idLead: true } },
+				},
 			})
 			if (linkedOutside) {
+				const inScopeLead = linkedOutside.lead.idUser === sourceId &&
+					(!selectedLeadIds || selectedLeadIds.includes(linkedOutside.lead.idLead))
+					? linkedOutside.lead
+					: linkedOutside.relatedLead
 				throw new LeadReassignmentError(
 					selectedLeadIds
-						? 'La selección tiene fichas vinculadas. Selecciona también las fichas relacionadas de la cartera y revisa sus asignaciones.'
-						: 'La cartera contiene fichas vinculadas fuera de ella. Revisa sus asignaciones antes de transferir.',
+						? `La selección tiene fichas vinculadas (grupo del lead #${inScopeLead.idLead}). Selecciona también las fichas relacionadas y revisa sus asignaciones.`
+						: `La cartera contiene fichas vinculadas fuera de ella (grupo del lead #${inScopeLead.idLead}). Revisa sus asignaciones antes de transferir.`,
 					409
 				)
 			}
@@ -158,15 +156,15 @@ export async function reassignLeadPortfolio(
 				)
 				moved += batch.length
 			}
+			await logAuditEvent({
+				...ctx,
+				action: AuditAction.LEAD_OWNER_ASSIGNED,
+				details: `${total} leads reasignados de Money Strategy ${sourceId} a ${targetId} (${selectedLeadIds ? 'selección manual' : 'cartera completa'})`,
+			}, tx)
 			return total
 		},
 		{ isolationLevel: 'Serializable', timeout: 30_000 }
 	)
 
-	await logAuditEvent({
-		...ctx,
-		action: AuditAction.LEAD_OWNER_ASSIGNED,
-		details: `${count} leads reasignados de Money Strategy ${sourceId} a ${targetId}`,
-	})
 	return { count }
 }

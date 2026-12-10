@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
+import { ConfirmActionDialog } from '@/features/shared/ui/confirm-action-dialog'
 import { Button } from '@/features/shared/ui/button'
 import {
 	Dialog,
@@ -20,6 +21,7 @@ import { readApiData } from '@/features/leads/table/lead-table-api'
 import type { listReassignmentLeads } from '@/features/leads/services/bulk-lead-reassignment.service'
 
 const endpoint = '/api/crm/lead-reassignment'
+type ReassignmentAdvisor = HierarchyAdvisor & { active: boolean }
 type Portfolio = Awaited<ReturnType<typeof listReassignmentLeads>>
 
 export function BulkLeadReassignment({
@@ -27,15 +29,16 @@ export function BulkLeadReassignment({
 }: {
 	onReassigned: () => void
 }) {
-	const [advisors, setAdvisors] = useState<AsyncState<HierarchyAdvisor[]>>({
+	const [advisors, setAdvisors] = useState<AsyncState<ReassignmentAdvisor[]>>({
 		status: 'loading',
 		data: undefined,
 		error: '',
 	})
 	const [advisorRevision, setAdvisorRevision] = useState(0)
-	const options = (advisors.data ?? []).map(({ idUser, name }) => ({
+	const options = (advisors.data ?? []).map(({ idUser, name, active }) => ({
 		value: String(idUser),
-		label: name,
+		label: active ? name : `${name} (inactivo)`,
+		active,
 	}))
 	const [open, setOpen] = useState(false)
 	const [source, setSource] = useState('')
@@ -47,11 +50,11 @@ export function BulkLeadReassignment({
 	const busy = transfer.status === 'loading'
 
 	useEffect(() => {
+		if (!open) return
 		const controller = new AbortController()
 		fetch(endpoint, { signal: controller.signal })
 			.then((response) => {
-				if ([401, 403, 404].includes(response.status)) return []
-				return readApiData<HierarchyAdvisor[]>(
+				return readApiData<ReassignmentAdvisor[]>(
 					response,
 					'No fue posible cargar los Money Strategies.'
 				)
@@ -70,11 +73,12 @@ export function BulkLeadReassignment({
 				}
 			})
 		return () => controller.abort()
-	}, [advisorRevision])
+	}, [open, advisorRevision])
 
 	function setDialogOpen(next: boolean) {
 		if (busy) return
 		setOpen(next)
+		if (next) setAdvisors({ status: 'loading', data: undefined, error: '' })
 		setSource('')
 		setTransfer({ status: 'idle', data: undefined, error: '' })
 	}
@@ -118,23 +122,6 @@ export function BulkLeadReassignment({
 		}
 	}
 
-	if (advisors.status === 'error') {
-		return (
-			<Button
-				size="sm"
-				variant="outline"
-				title={advisors.error}
-				onClick={() => {
-					setAdvisors({ status: 'loading', data: undefined, error: '' })
-					setAdvisorRevision((value) => value + 1)
-				}}
-			>
-				Reintentar cargar carteras
-			</Button>
-		)
-	}
-	if (options.length === 0) return null
-
 	return (
 		<Dialog open={open} onOpenChange={setDialogOpen}>
 			<DialogTrigger asChild>
@@ -150,13 +137,26 @@ export function BulkLeadReassignment({
 						individualmente o en conjunto.
 					</DialogDescription>
 				</DialogHeader>
+				{advisors.status === 'loading' && <p role="status">Cargando Money Strategies…</p>}
+				{advisors.status === 'error' && (
+					<div role="alert">
+						<p>{advisors.error}</p>
+						<Button variant="outline" onClick={() => {
+							setAdvisors({ status: 'loading', data: undefined, error: '' })
+							setAdvisorRevision((value) => value + 1)
+						}}>Reintentar cargar carteras</Button>
+					</div>
+				)}
+				{advisors.status === 'success' && options.length === 0 && (
+					<p>No hay carteras disponibles.</p>
+				)}
 				<SingleSelect
 					ariaLabel="Money Strategy de origen"
 					searchLabel="Buscar Money Strategy de origen"
 					placeholder="Seleccionar Money Strategy de origen"
 					options={options}
 					value={source}
-					disabled={busy}
+					disabled={busy || options.length === 0}
 					onChange={(value) => {
 						setSource(value)
 						setTransfer({ status: 'idle', data: undefined, error: '' })
@@ -166,7 +166,8 @@ export function BulkLeadReassignment({
 					<PortfolioPreview
 						key={source}
 						source={source}
-						options={options.filter(({ value }) => value !== source)}
+						sourceName={options.find(({ value }) => value === source)?.label ?? source}
+						options={options.filter(({ value, active }) => active && value !== source)}
 						busy={busy}
 						error={transfer.error}
 						onReload={() =>
@@ -182,6 +183,7 @@ export function BulkLeadReassignment({
 
 function PortfolioPreview({
 	source,
+	sourceName,
 	options,
 	busy,
 	error,
@@ -189,6 +191,7 @@ function PortfolioPreview({
 	onTransfer,
 }: {
 	source: string
+	sourceName: string
 	options: MultiSelectOption[]
 	busy: boolean
 	error: string
@@ -200,6 +203,7 @@ function PortfolioPreview({
 	) => Promise<void>
 }) {
 	const [target, setTarget] = useState('')
+	const [confirmOpen, setConfirmOpen] = useState(false)
 	const [allSelected, setAllSelected] = useState(false)
 	const [selectedLeadIds, setSelectedLeadIds] = useState<number[]>([])
 	const [page, setPage] = useState(1)
@@ -238,6 +242,7 @@ function PortfolioPreview({
 	const portfolio = state.data
 	const total = portfolio?.total ?? 0
 	const selectedCount = allSelected ? total : selectedLeadIds.length
+	const targetName = options.find(({ value }) => value === target)?.label
 
 	return (
 		<div className="space-y-4">
@@ -358,20 +363,25 @@ function PortfolioPreview({
 					Recargar
 				</Button>
 				<Button
-					disabled={busy || !target || !portfolio || selectedCount === 0}
-					onClick={() =>
-						void onTransfer(
-							target,
-							selectedCount,
-							allSelected ? undefined : selectedLeadIds
-						)
-					}
+					disabled={busy || !targetName || !portfolio || selectedCount === 0}
+					onClick={() => setConfirmOpen(true)}
 				>
 					{busy
 						? 'Reasignando…'
 						: `Reasignar ${selectedCount.toLocaleString('es-CO')} ${selectedCount === 1 ? 'lead' : 'leads'}`}
 				</Button>
 			</DialogFooter>
+			<ConfirmActionDialog
+				open={confirmOpen}
+				title="Confirmar reasignación"
+				description={`Vas a mover ${selectedCount.toLocaleString('es-CO')} ${selectedCount === 1 ? 'lead' : 'leads'} de ${sourceName} a ${targetName}. La operación no se puede deshacer en bloque.`}
+				confirmLabel="Confirmar reasignación"
+				onCancel={() => setConfirmOpen(false)}
+				onConfirm={() => {
+					setConfirmOpen(false)
+					void onTransfer(target, selectedCount, allSelected ? undefined : selectedLeadIds)
+				}}
+			/>
 		</div>
 	)
 }
