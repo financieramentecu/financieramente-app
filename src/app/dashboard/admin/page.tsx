@@ -2,6 +2,8 @@
 
 import { DashboardLayout } from '@/features/shared/layout/DashboardLayout'
 import { AdminCard } from '@/features/admin/shared/AdminCard'
+import { isSystemAdminRole } from '@/features/auth/lib/roles'
+import { useAuthSession } from '@/features/shared/hooks/use-auth-session'
 import { usePermissions } from '@/features/shared/hooks/use-permissions'
 import {
 	Building2,
@@ -15,14 +17,27 @@ import {
 	ShieldCheck,
 	Handshake,
 	IdCard,
+	KeyRound,
 } from 'lucide-react'
 
 export default function AdminDashboardPage() {
 	const { can } = usePermissions()
+	const { user } = useAuthSession()
 	const isSystemAdmin = can('configuracion.tipos_documento')
 	const canManageCaptures = can('leads.gestionar_capturas')
 
 	const adminModules = [
+		...(isSystemAdminRole(user?.role) && user?.originalUserId == null
+			? [
+					{
+						title: 'Tokens del MCP',
+						description:
+							'Crear, consultar y revocar credenciales del MCP del CRM',
+						href: '/dashboard/admin/mcp-tokens',
+						icon: <KeyRound className="h-5 w-5 text-primary" />,
+					},
+				]
+			: []),
 		...(canManageCaptures
 			? [
 					{

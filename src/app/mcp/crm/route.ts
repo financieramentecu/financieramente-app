@@ -6,6 +6,7 @@ import { createCrmMcpServer } from '@/features/leads/mcp/crm-mcp-server'
 export const runtime = 'nodejs'
 
 const headers = { 'Cache-Control': 'no-store' }
+const maxRequestBodySize = 8 * 1024
 
 export async function POST(request: Request) {
 	const configured = process.env.CRM_MCP_URL ?? ''
@@ -38,6 +39,10 @@ export async function POST(request: Request) {
 		return new Response(null, { status: 403, headers })
 	}
 
+	if (Number(request.headers.get('content-length')) > maxRequestBodySize) {
+		return new Response(null, { status: 413, headers })
+	}
+
 	try {
 		const grant = await authenticateCrmMcp(request.headers.get('authorization'))
 		if (!grant)
@@ -55,7 +60,7 @@ export async function POST(request: Request) {
 		const server = createCrmMcpServer(grant, request, canEditFields)
 		const transport = new WebStandardStreamableHTTPServerTransport({
 			enableJsonResponse: true,
-			maxRequestBodySize: 8 * 1024,
+			maxRequestBodySize,
 		})
 		try {
 			await server.connect(transport)

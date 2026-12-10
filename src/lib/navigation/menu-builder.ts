@@ -1,3 +1,4 @@
+import { isSystemAdminRole } from '@/features/auth/lib/roles'
 import { can } from '@/features/access-control/lib/authorization'
 import { menuTemplateForRole } from '@/features/access-control/lib/menu-template'
 import type { RoleGrants } from '@/features/access-control/types/access-control.types'
@@ -11,6 +12,7 @@ import {
 
 export interface BuildMenuFlags {
 	isCalculadoraEnabled?: boolean
+	isImpersonating?: boolean
 	/** Authorized report codes from category permissions (or ADMIN bypass) */
 	authorizedReportCodes?: readonly string[]
 	/** Person granted a read-only view of other branches' lead states and CRM reports. */
@@ -145,6 +147,9 @@ export function buildMenuByRole(
 		// Administración: each sub-entry follows its own permission
 		if (item.title === 'Administración') {
 			const subItems = item.subItems?.filter((subItem) => {
+				if (subItem.url === '/dashboard/admin/mcp-tokens') {
+					return isSystemAdminRole(role) && !flags?.isImpersonating
+				}
 				const codes = ADMIN_SUBITEM_PERMISSIONS[subItem.title]
 				return codes !== undefined && codes.some(allowed)
 			})

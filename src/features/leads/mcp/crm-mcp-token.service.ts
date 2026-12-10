@@ -1,64 +1,96 @@
-import { z } from 'zod'
+import { crmMcpScope } from './crm-mcp-token.schemas'
 import { prisma } from '@/lib/prisma'
 import { generateRawToken, hashToken } from '@/features/auth/lib/account-token'
-import { can, getScope } from '@/features/access-control/lib/authorization'
+import {
+	canWithLevel,
+	getScope,
+} from '@/features/access-control/lib/authorization'
 import { getRoleGrants } from '@/features/access-control/services/role-permission-check'
+import { resolveLevelOrder } from '@/features/access-control/services/role-grants.service'
 
-export const crmMcpScope = z.enum(['read', 'create', 'update', 'delete'])
+export { crmMcpScope } from './crm-mcp-token.schemas'
+
+export class CrmMcpTokenRecipientError extends Error {}
 const tokenPrefix = 'fcrm_'
-const maxCalls = 60
+export const CRM_MCP_MAX_CALLS = 60
 const userSelect = {
 	idUser: true,
 	active: true,
 	email: true,
 	canViewOthersCrm: true,
-	role: { select: { code: true } },
+	idLevel: true,
+	role: { select: { code: true, active: true } },
 } as const
 
 async function effectiveCrmMcpScopes(
 	role: string | undefined,
 	canViewOthersCrm: boolean,
+	idLevel: number | null,
 	requested: readonly string[]
 ) {
 	if (!role) return []
 	const grants = await getRoleGrants(role)
-	const canManage = getScope(grants, 'leads.gestionar') !== undefined
-	const canRead = canManage || (canViewOthersCrm && can(grants, 'leads.ver'))
+	const hasLevelRequirement = [
+		'leads.gestionar',
+		'leads.ver',
+		'leads.eliminar',
+	].some((permission) => grants[permission]?.minLevelCode)
+	const [level, levelOrder] =
+		hasLevelRequirement && idLevel != null
+			? await Promise.all([
+					prisma.level.findUnique({
+						where: { idLevel },
+						select: { code: true },
+					}),
+					resolveLevelOrder(prisma),
+				])
+			: [null, []]
+	const hasPermission = (permission: string) =>
+		canWithLevel(grants, permission, level?.code, levelOrder)
+	const canManage =
+		getScope(grants, 'leads.gestionar') !== undefined &&
+		hasPermission('leads.gestionar')
+	const canRead = canManage || (canViewOthersCrm && hasPermission('leads.ver'))
 	return crmMcpScope.options.filter((scope) => {
 		if (!requested.includes(scope)) return false
 		if (scope === 'read') return canRead
-		if (scope === 'delete') return canManage && can(grants, 'leads.eliminar')
+		if (scope === 'delete') return canManage && hasPermission('leads.eliminar')
 		return canManage
 	})
 }
 
 export async function issueCrmMcpToken(
-	idUser: number,
+	recipient: number | string,
 	scopes: readonly string[]
 ) {
 	const user = await prisma.user.findUnique({
-		where: { idUser },
+		where:
+			typeof recipient === 'number'
+				? { idUser: recipient }
+				: { email: recipient },
 		select: userSelect,
 	})
 	if (
 		!user?.active ||
+		!user.role?.active ||
 		scopes.length === 0 ||
 		(
 			await effectiveCrmMcpScopes(
-				user.role?.code,
+				user.role.code,
 				user.canViewOthersCrm,
+				user.idLevel,
 				scopes
 			)
 		).length !== scopes.length
 	) {
-		throw new Error(
-			'El usuario no está activo o no tiene los permisos solicitados'
+		throw new CrmMcpTokenRecipientError(
+			'No hay un usuario activo con ese correo y los permisos solicitados'
 		)
 	}
 	const token = tokenPrefix + generateRawToken()
 	const grant = await prisma.crmMcpToken.create({
 		data: {
-			idUser,
+			idUser: user.idUser,
 			scopes: [...scopes],
 			tokenHash: hashToken(token),
 			expiresAt: new Date(Date.now() + 15 * 60_000),
@@ -84,14 +116,16 @@ export async function authenticateCrmMcp(authorization: string | null) {
 			tokenHash: hashToken(match[1]),
 			expiresAt: { gt: new Date() },
 			revokedAt: null,
+			calls: { lt: CRM_MCP_MAX_CALLS },
 		},
 		select: { id: true, scopes: true, user: { select: userSelect } },
 	})
-	if (!grant?.user.active) return null
-	const roleCode = grant.user.role?.code
+	if (!grant?.user.active || !grant.user.role?.active) return null
+	const roleCode = grant.user.role.code
 	const scopes = await effectiveCrmMcpScopes(
 		roleCode,
 		grant.user.canViewOthersCrm,
+		grant.user.idLevel,
 		grant.scopes
 	)
 	return roleCode && scopes.length
@@ -105,10 +139,30 @@ export async function consumeCrmMcpCall(id: string, roleCode: string) {
 			id,
 			revokedAt: null,
 			expiresAt: { gt: new Date() },
-			calls: { lt: maxCalls },
-			user: { active: true, role: { code: roleCode } },
+			calls: { lt: CRM_MCP_MAX_CALLS },
+			user: { active: true, role: { code: roleCode, active: true } },
 		},
 		data: { calls: { increment: 1 } },
 	})
 	return result.count === 1
+}
+
+export async function listCrmMcpTokens(page: number) {
+	const pageSize = 25
+	const rows = await prisma.crmMcpToken.findMany({
+		orderBy: [{ expiresAt: 'desc' }, { id: 'desc' }],
+		skip: (page - 1) * pageSize,
+		take: pageSize + 1,
+		select: {
+			id: true,
+			user: {
+				select: { name: true, lastName: true, email: true, active: true },
+			},
+			scopes: true,
+			expiresAt: true,
+			revokedAt: true,
+			calls: true,
+		},
+	})
+	return { tokens: rows.slice(0, pageSize), hasNext: rows.length > pageSize }
 }

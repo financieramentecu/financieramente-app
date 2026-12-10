@@ -129,7 +129,7 @@ export function createCrmMcpServer(
 			'lead_delete',
 			{
 				description:
-					'Desactivar un lead propio abierto y sin negocio asociado. Requiere confirmación humana previa.',
+					'Desactivar un lead propio abierto y sin negocio asociado. El cliente debe pedir aprobación humana antes de enviar confirm: true.',
 				inputSchema: z.strictObject({ idLead, confirm: z.literal(true) }),
 				annotations: { destructiveHint: true, openWorldHint: false },
 			},

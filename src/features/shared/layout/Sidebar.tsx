@@ -35,6 +35,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
 		return buildMenuByRole(session.user.role, session.user.grants, {
 			authorizedReportCodes,
+			isImpersonating: session.user.originalUserId != null,
 			canViewOthersCrm: session.user.canViewOthersCrm === true,
 		})
 	}, [session, authorizedReportCodes])

@@ -2,11 +2,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { POST } from '@/app/mcp/crm/route'
 import { hashToken } from '@/features/auth/lib/account-token'
+import { getRoleGrants } from '@/features/access-control/services/role-permission-check'
+import { resolveLevelOrder } from '@/features/access-control/services/role-grants.service'
 import { prisma } from '@/lib/prisma'
 
 vi.mock('@/lib/prisma', () => ({
 	prisma: {
 		crmMcpToken: { findUnique: vi.fn(), updateMany: vi.fn() },
+		level: { findUnique: vi.fn() },
 		lead: { findUnique: vi.fn(), updateMany: vi.fn() },
 	},
 }))
@@ -20,13 +23,17 @@ vi.mock('@/features/access-control/services/role-permission-check', () => ({
 		.mockResolvedValue({ 'leads.gestionar': { scope: 'TEAM' } }),
 }))
 
+vi.mock('@/features/access-control/services/role-grants.service', () => ({
+	resolveLevelOrder: vi.fn(),
+}))
+
 const url = 'https://crm.example.test/mcp/crm'
 const token = 'fcrm_' + 'x'.repeat(43)
 const user = {
 	idUser: 7,
 	active: true,
 	email: 'agent@example.test',
-	role: { code: 'AGENTE' },
+	role: { code: 'AGENTE', active: true },
 }
 const grant = { id: 'test-grant', scopes: ['read', 'update', 'delete'], user }
 
@@ -73,6 +80,56 @@ describe('CRM MCP over Streamable HTTP', () => {
 		expect(prisma.crmMcpToken.findUnique).not.toHaveBeenCalled()
 	})
 
+	it('rejects an invalid host, malformed credentials and oversized requests before a lookup', async () => {
+		expect(
+			(await POST(request('tools/list', {}, { host: 'other.example.test' })))
+				.status
+		).toBe(403)
+		expect(
+			(
+				await POST(
+					request('tools/list', {}, { authorization: 'Basic invalid' })
+				)
+			).status
+		).toBe(401)
+		expect(
+			(await POST(request('tools/list', {}, { 'content-length': '8193' })))
+				.status
+		).toBe(413)
+		expect(prisma.crmMcpToken.findUnique).not.toHaveBeenCalled()
+	})
+
+	it('rejects an oversized body without Content-Length at the transport', async () => {
+		expect(
+			(await POST(request('tools/list', { padding: 'x'.repeat(8193) }))).status
+		).toBe(413)
+		expect(prisma.crmMcpToken.updateMany).not.toHaveBeenCalled()
+	})
+
+	it('rejects disabled roles and applies the current minimum level', async () => {
+		vi.mocked(prisma.crmMcpToken.findUnique).mockResolvedValueOnce({
+			...grant,
+			user: { ...user, role: { ...user.role, active: false } },
+		} as never)
+		expect((await POST(request('tools/list'))).status).toBe(401)
+		expect(getRoleGrants).not.toHaveBeenCalled()
+
+		const required = {
+			'leads.gestionar': { scope: 'TEAM', minLevelCode: 'LEVEL_2' },
+		} as const
+		vi.mocked(getRoleGrants).mockResolvedValueOnce(required)
+		vi.mocked(prisma.crmMcpToken.findUnique).mockResolvedValueOnce({
+			...grant,
+			user: { ...user, idLevel: 3 },
+		} as never)
+		vi.mocked(prisma.level.findUnique).mockResolvedValueOnce({
+			code: 'LEVEL_1',
+		} as never)
+		vi.mocked(resolveLevelOrder).mockResolvedValueOnce(['LEVEL_1', 'LEVEL_2'])
+		expect((await POST(request('tools/list'))).status).toBe(401)
+		expect(prisma.crmMcpToken.updateMany).not.toHaveBeenCalled()
+	})
+
 	it('requires a bearer credential and excludes expired or revoked hashes', async () => {
 		expect(
 			(await POST(request('tools/list', {}, { authorization: '' }))).status
@@ -86,6 +143,7 @@ describe('CRM MCP over Streamable HTTP', () => {
 					tokenHash: hashToken(token),
 					expiresAt: { gt: expect.any(Date) },
 					revokedAt: null,
+					calls: { lt: 60 },
 				},
 			})
 		)
@@ -108,6 +166,8 @@ describe('CRM MCP over Streamable HTTP', () => {
 		expect(
 			body.result.tools.map((tool: { name: string }) => tool.name)
 		).toEqual(['lead_get', 'lead_update'])
+		expect(prisma.level.findUnique).not.toHaveBeenCalled()
+		expect(resolveLevelOrder).not.toHaveBeenCalled()
 	})
 
 	it('scopes the actual write to the owner and blocks a call after revocation', async () => {

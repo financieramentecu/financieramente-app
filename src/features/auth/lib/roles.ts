@@ -14,6 +14,10 @@ export enum UserRole {
 	PARTNER = 'PARTNER',
 }
 
+export function isSystemAdminRole(role: string | null | undefined): boolean {
+	return role === UserRole.ADMIN
+}
+
 /**
  * Nombres legibles de los roles
  */
