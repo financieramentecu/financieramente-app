@@ -44,7 +44,7 @@ interface SiteHeaderProps {
 }
 
 export function SiteHeader({
-	title = 'Financieramente',
+	title = 'Money Hub',
 	breadcrumbs = [],
 }: SiteHeaderProps) {
 	const { user } = useAuthSession()

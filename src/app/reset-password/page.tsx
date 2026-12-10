@@ -7,7 +7,7 @@ import { resolveAccountLinkValidity } from '@/features/auth/services/account-lin
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
-	title: 'Restablece tu contraseña - Financieramente',
+	title: 'Restablece tu contraseña - Money Hub',
 	// The link carries a one-time token: keep the page out of indexes and referrers.
 	robots: { index: false, follow: false },
 	referrer: 'no-referrer',

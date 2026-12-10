@@ -15,7 +15,7 @@ const meta: Meta<typeof LoginView> = {
 		docs: {
 			description: {
 				component:
-					'Pantalla de autenticación que combina formulario de ingreso por correo y proveedores sociales, siguiendo el look & feel de Financieramente.',
+					'Pantalla de autenticación que combina formulario de ingreso por correo y proveedores sociales, siguiendo el look & feel de Money Hub.',
 			},
 		},
 	},
@@ -75,9 +75,9 @@ export const WithoutBrandPanel: Story = {
 		...baseArgs,
 		showBrandPanel: false,
 		brand: {
-			heading: 'Financiera',
-			highlight: 'mente',
-			footerLabel: 'Financiera mente',
+			heading: 'Money',
+			highlight: 'Hub',
+			footerLabel: 'Money Hub',
 		},
 	},
 	parameters: {

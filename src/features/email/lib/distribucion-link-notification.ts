@@ -139,7 +139,7 @@ export function buildDistribucionLinkHtml(
 
 	return buildEmailTemplate({
 		title: copy.title,
-		subtitle: 'Sistema Financieramente',
+		subtitle: 'Sistema Money Hub',
 		logoUrl,
 		content,
 		showLogoImage: true,
@@ -165,7 +165,7 @@ export function generateDistribucionLinkPlainText(
 
 	return `
 ${copy.title}
-Sistema Financieramente
+Sistema Money Hub
 
 ${saludo}
 
@@ -181,7 +181,7 @@ ${link}
 
 ${copy.footerNote}
 
-Este es un correo automático del sistema Financieramente.
+Este es un correo automático del sistema Money Hub.
 `.trim()
 }
 

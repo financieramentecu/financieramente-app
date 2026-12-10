@@ -13,7 +13,7 @@ export interface BrandPanelProps {
 
 export function BrandPanel({
 	className,
-	footer = 'Financiera mente',
+	footer = 'Money Hub',
 	graphicSrc,
 	graphicAlt,
 	footerLogoSrc,

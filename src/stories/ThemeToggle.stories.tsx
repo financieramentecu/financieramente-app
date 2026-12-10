@@ -10,7 +10,7 @@ const meta: Meta<typeof ThemeToggle> = {
 		docs: {
 			description: {
 				component:
-					'Componente para cambiar entre tema claro y oscuro del sistema Financieramente.',
+					'Componente para cambiar entre tema claro y oscuro del sistema Money Hub.',
 			},
 		},
 	},

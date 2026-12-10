@@ -50,7 +50,7 @@ type Story = StoryObj<typeof Header>
 
 export const Default: Story = {
 	args: {
-		title: 'Financieramente',
+		title: 'Money Hub',
 		subtitle: 'Plataforma de Liquidación de Comisiones',
 		showSearch: true,
 		showNotifications: true,
@@ -72,7 +72,7 @@ export const Default: Story = {
 
 export const Minimal: Story = {
 	args: {
-		title: 'Financieramente',
+		title: 'Money Hub',
 		showSearch: false,
 		showNotifications: false,
 		showUserMenu: false,
@@ -141,7 +141,7 @@ export const WithNotifications: Story = {
 
 export const MobileView: Story = {
 	args: {
-		title: 'Financieramente',
+		title: 'Money Hub',
 		showSearch: true,
 		showNotifications: true,
 		showUserMenu: true,
@@ -170,7 +170,7 @@ export const AllVariants: Story = {
 			<div>
 				<h3 className="text-lg font-semibold mb-4">Header Completo</h3>
 				<Header
-					title="Financieramente"
+					title="Money Hub"
 					subtitle="Plataforma de Liquidación de Comisiones"
 					showSearch={true}
 					showNotifications={true}
@@ -193,7 +193,7 @@ export const AllVariants: Story = {
 			<div>
 				<h3 className="text-lg font-semibold mb-4">Header Mínimo</h3>
 				<Header
-					title="Financieramente"
+					title="Money Hub"
 					showSearch={false}
 					showNotifications={false}
 					showUserMenu={false}
