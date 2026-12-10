@@ -7,7 +7,7 @@ vi.mock('@/lib/prisma', () => ({
 	prisma: {
 		lead: {
 			findUnique: vi.fn(),
-			update: vi.fn(),
+			updateMany: vi.fn(),
 			delete: vi.fn(),
 		},
 	},
@@ -39,7 +39,7 @@ describe('deleteLead', () => {
 		const result = await deleteLead(999)
 
 		expect(result.notFound).toBe(true)
-		expect(prisma.lead.update).not.toHaveBeenCalled()
+		expect(prisma.lead.updateMany).not.toHaveBeenCalled()
 	})
 
 	it('returns an error (ineligible) when idBusiness is set', async () => {
@@ -52,7 +52,7 @@ describe('deleteLead', () => {
 		expect(result.data).toBeNull()
 		expect('error' in result && result.error).toBeTruthy()
 		expect(result.notFound).toBeUndefined()
-		expect(prisma.lead.update).not.toHaveBeenCalled()
+		expect(prisma.lead.updateMany).not.toHaveBeenCalled()
 	})
 
 	it.each(['WON', 'LOST', 'ABANDONED'])(
@@ -66,21 +66,25 @@ describe('deleteLead', () => {
 
 			expect(result.data).toBeNull()
 			expect('error' in result && result.error).toBeTruthy()
-			expect(prisma.lead.update).not.toHaveBeenCalled()
+			expect(prisma.lead.updateMany).not.toHaveBeenCalled()
 		}
 	)
 
 	it('soft-deletes an eligible lead via update, never delete, and logs LEAD_DELETED', async () => {
 		vi.mocked(prisma.lead.findUnique).mockResolvedValue(buildLead() as never)
-		vi.mocked(prisma.lead.update).mockResolvedValue(
-			buildLead({ active: false }) as never
-		)
+		vi.mocked(prisma.lead.updateMany).mockResolvedValue({ count: 1 })
 
-		const result = await deleteLead(1)
+		const result = await deleteLead(1, {}, 7)
 
 		expect(result.data).toEqual({ idLead: 1 })
-		expect(prisma.lead.update).toHaveBeenCalledWith({
-			where: { idLead: 1 },
+		expect(prisma.lead.updateMany).toHaveBeenCalledWith({
+			where: {
+				idLead: 1,
+				idBusiness: null,
+				outcomeStatus: 'OPEN',
+				idUser: 7,
+				active: true,
+			},
 			data: { active: false },
 		})
 		expect(prisma.lead.delete).not.toHaveBeenCalled()

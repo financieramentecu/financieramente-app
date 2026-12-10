@@ -363,6 +363,7 @@ model User {
   /// Granted read-only view of other branches' lead states and CRM reports.
   canViewOthersCrm                    Boolean                  @default(false) @map("can_view_others_crm")
   accountTokens                       AccountToken[]
+  crmMcpTokens                        CrmMcpToken[]
   auditLogs                           AuditLog[]
   businesses                          Business[]
   businessSupports                    BusinessSupport[]
@@ -402,6 +403,20 @@ model User {
   @@index([idUserLeader])
   @@index([idRole])
   @@map("user")
+}
+
+model CrmMcpToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.Char(64)
+  idUser    Int       @map("id_user")
+  scopes    String[]
+  expiresAt DateTime  @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+  calls     Int       @default(0)
+  user      User      @relation(fields: [idUser], references: [idUser], onDelete: Cascade)
+
+  @@index([idUser])
+  @@map("crm_mcp_token")
 }
 
 model AccountToken {
