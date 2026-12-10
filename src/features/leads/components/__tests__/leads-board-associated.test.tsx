@@ -154,8 +154,14 @@ it('lets the user collapse and reopen the summary', async () => {
 
 it('scrolls horizontally with the arrows only when the pipeline itself is focused', async () => {
 	render(<LeadsBoard canMove={false} />)
-	await waitFor(() => expect(boardFetches()).toHaveLength(1))
-	const pipeline = screen.getByRole('region', { name: 'Etapas del pipeline' })
+	await waitFor(() => expect(document.querySelector('[data-pipeline-columns]')).toBeInTheDocument())
+	const pipeline = screen.getByRole('region', { name: 'Tablero del pipeline' })
+	const columns = pipeline.querySelector('[data-pipeline-columns]')
+	const first = document.createElement('div')
+	const second = document.createElement('div')
+	vi.spyOn(first, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 288, 30))
+	vi.spyOn(second, 'getBoundingClientRect').mockReturnValue(new DOMRect(304, 0, 288, 30))
+	columns?.append(first, second)
 	const scrollBy = vi.fn()
 	Object.defineProperty(pipeline, 'scrollBy', { value: scrollBy })
 	pipeline.focus()
@@ -165,5 +171,5 @@ it('scrolls horizontally with the arrows only when the pipeline itself is focuse
 	const refresh = screen.getByRole('button', { name: /actualizar/i })
 	refresh.focus()
 	fireEvent.keyDown(refresh, { key: 'ArrowRight' })
-	expect(scrollBy.mock.calls).toEqual([[{ left: 120 }], [{ left: -120 }]])
+	expect(scrollBy.mock.calls).toEqual([[{ left: 304 }], [{ left: -304 }]])
 })

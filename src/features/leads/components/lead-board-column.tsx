@@ -18,7 +18,7 @@ function DraggableLeadCard({
 	return (
 		<div
 			ref={setNodeRef}
-			className={isDragging ? 'cursor-grabbing opacity-40' : 'cursor-grab touch-none'}
+			className={isDragging ? 'cursor-grabbing opacity-40' : 'cursor-grab'}
 			{...listeners}
 		>
 			<LeadCard lead={lead} onClick={onClick} />

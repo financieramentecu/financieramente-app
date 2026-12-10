@@ -6,7 +6,8 @@ import { ChevronDown, RefreshCw } from 'lucide-react'
 import {
 	DndContext,
 	DragOverlay,
-	PointerSensor,
+	MouseSensor,
+	TouchSensor,
 	closestCorners,
 	pointerWithin,
 	useSensor,
@@ -80,7 +81,8 @@ export function LeadsBoard({
 	const [draggingLead, setDraggingLead] = useState<LeadCardType | null>(null)
 	const skipClick = useRef(false)
 	const sensors = useSensors(
-		useSensor(PointerSensor, { activationConstraint: { distance: 6 } })
+		useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+		useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } })
 	)
 
 	function refreshPipeline() {
@@ -182,15 +184,20 @@ export function LeadsBoard({
 	return (
 		<div
 			role="region"
-			aria-label="Etapas del pipeline"
+			aria-label="Tablero del pipeline"
 			tabIndex={0}
-			className="flex h-full min-h-0 flex-col gap-3 overflow-auto rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 [&::-webkit-scrollbar]:size-3 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-muted-foreground/60 [&::-webkit-scrollbar-track]:bg-muted"
+			className="flex h-full min-h-0 flex-col gap-3 overflow-auto rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 [scrollbar-width:thin] [scrollbar-color:hsl(var(--muted-foreground))_hsl(var(--muted))]"
 			onKeyDown={(event) => {
 				if (event.target !== event.currentTarget) return
 				if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+				const columns = event.currentTarget.querySelector('[data-pipeline-columns]')
+				const first = columns?.firstElementChild
+				const second = first?.nextElementSibling
+				if (!first || !second) return
+				const step = second.getBoundingClientRect().left - first.getBoundingClientRect().left
 				event.preventDefault()
 				event.currentTarget.scrollBy({
-					left: event.key === 'ArrowLeft' ? -120 : 120,
+					left: event.key === 'ArrowLeft' ? -step : step,
 				})
 			}}
 		>
@@ -285,7 +292,7 @@ export function LeadsBoard({
 							onDragCancel={finishDrag}
 							onDragEnd={(event) => void handleDragEnd(event)}
 						>
-							<div className="flex min-h-48 w-max grow shrink-0 gap-4">
+							<div data-pipeline-columns className="flex min-h-48 w-max grow shrink-0 gap-4">
 								{state.data.map((column) => (
 									<LeadBoardColumn
 										key={column.idLeadFunnelColumn}
