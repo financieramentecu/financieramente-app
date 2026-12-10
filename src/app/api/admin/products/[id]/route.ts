@@ -1,3 +1,4 @@
+import { requireGrant } from '@/lib/auth/require-role'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 
@@ -8,6 +9,9 @@ export async function GET(
 	request: Request,
 	{ params }: { params: Promise<{ id: string }> }
 ) {
+	const access = await requireGrant()
+	if (!access.ok) return access.response
+
 	try {
 		const { id } = await params
 		const product = await prisma.product.findUnique({
@@ -39,6 +43,9 @@ export async function PUT(
 	request: Request,
 	{ params }: { params: Promise<{ id: string }> }
 ) {
+	const access = await requireGrant('configuracion.productos')
+	if (!access.ok) return access.response
+
 	try {
 		const { id } = await params
 		const body = await request.json()
@@ -99,6 +106,9 @@ export async function DELETE(
 	request: Request,
 	{ params }: { params: Promise<{ id: string }> }
 ) {
+	const access = await requireGrant('configuracion.productos')
+	if (!access.ok) return access.response
+
 	try {
 		const { id } = await params
 		const product = await prisma.product.update({

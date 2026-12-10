@@ -6,6 +6,10 @@ import { UserRole } from '@/features/auth/lib/roles'
 import type { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
 
+// Authorization is covered by `catalog-guards.test.ts`.
+vi.mock('@/lib/auth/require-role', () => ({
+	requireGrant: vi.fn(async () => ({ ok: true })),
+}))
 vi.mock('@/lib/auth/nextauth')
 vi.mock('@/features/load-file/services/file-import.service', () => ({
 	FileImportService: {
