@@ -1,23 +1,25 @@
 import { NextResponse } from 'next/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { requireRole } from '@/lib/auth/require-role'
-import { UserRole } from '@/features/auth/lib/roles'
+import { requirePermission } from '@/features/access-control/services/require-permission'
 import {
 	getGhlImportJob,
 	startGhlImportJob,
 } from '@/features/leads/ghl/ghl-import-job.service'
 import { GET, POST } from '../route'
 
-vi.mock('@/lib/auth/require-role', () => ({ requireRole: vi.fn() }))
+vi.mock('@/features/access-control/services/require-permission', () => ({
+	requirePermission: vi.fn(),
+}))
 vi.mock('@/features/leads/ghl/ghl-import-job.service', () => ({
 	startGhlImportJob: vi.fn(),
 	getGhlImportJob: vi.fn(),
 }))
 
 function mockAdmin() {
-	vi.mocked(requireRole).mockResolvedValue({
+	vi.mocked(requirePermission).mockResolvedValue({
 		ok: true,
-		session: { user: { email: 'admin@example.test' }, expires: '' },
+		session: { user: { email: 'admin@example.test' }, expires: '' } as never,
+		grants: {},
 	})
 }
 
@@ -49,12 +51,12 @@ describe('GHL import jobs', () => {
 		await expect(response.json()).resolves.toMatchObject({
 			data: { job: { id: 4, status: 'RUNNING' } },
 		})
-		expect(requireRole).toHaveBeenCalledWith([UserRole.ADMIN])
+		expect(requirePermission).toHaveBeenCalledWith('leads.importar_ghl')
 		expect(startGhlImportJob).toHaveBeenCalledWith('admin@example.test')
 	})
 
 	it('rejects a viewer before starting the import', async () => {
-		vi.mocked(requireRole).mockResolvedValue({
+		vi.mocked(requirePermission).mockResolvedValue({
 			ok: false,
 			response: NextResponse.json({}, { status: 403 }),
 		})
@@ -74,7 +76,7 @@ describe('GHL import jobs', () => {
 	})
 
 	it('rejects a viewer before reading a job', async () => {
-		vi.mocked(requireRole).mockResolvedValue({
+		vi.mocked(requirePermission).mockResolvedValue({
 			ok: false,
 			response: NextResponse.json({}, { status: 403 }),
 		})

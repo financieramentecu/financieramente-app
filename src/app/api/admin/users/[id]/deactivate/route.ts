@@ -1,12 +1,15 @@
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import { requireRole } from '@/lib/auth/require-role'
-import { UserRole } from '@/features/auth/lib/roles'
+import { requireRolePermission } from '@/lib/auth/require-role'
 import { logAuditEvent, AuditAction } from '@/features/auth/lib/audit-logger'
 import {
 	PARTNER_MANAGED_ERROR,
 	isPartnerAccount,
 } from '@/features/admin/users/lib/partner-guard'
+import {
+	ADMIN_ACCOUNT_ERROR,
+	isAdminAccountProtected,
+} from '@/features/admin/users/lib/admin-account-guard'
 
 /**
  * POST /api/admin/users/[id]/deactivate
@@ -17,7 +20,7 @@ export async function POST(
 	request: Request,
 	{ params }: { params: Promise<{ id: string }> }
 ) {
-	const guard = await requireRole([UserRole.ADMIN])
+	const guard = await requireRolePermission('usuarios.activar')
 	if (!guard.ok) {
 		return guard.response
 	}
@@ -50,6 +53,13 @@ export async function POST(
 		if (isPartnerAccount(user)) {
 			return NextResponse.json(
 				{ success: false, error: PARTNER_MANAGED_ERROR },
+				{ status: 403 }
+			)
+		}
+
+		if (isAdminAccountProtected(session.user.role, user.role?.code)) {
+			return NextResponse.json(
+				{ success: false, error: ADMIN_ACCOUNT_ERROR },
 				{ status: 403 }
 			)
 		}

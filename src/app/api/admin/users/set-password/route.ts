@@ -1,3 +1,4 @@
+import { roleCan } from '@/features/access-control/services/role-permission-check'
 import { NextResponse } from 'next/server'
 import { auth } from '@/lib/auth/nextauth'
 import { prisma } from '@/lib/prisma'
@@ -10,6 +11,8 @@ import {
 } from '@/features/auth/lib/audit-logger'
 import { UserRole } from '@/features/auth/lib/roles'
 import { z } from 'zod'
+import { ADMIN_ROLE_CODE } from '@/features/access-control/lib/system-roles'
+import { isAdminAccountProtected } from '@/features/admin/users/lib/admin-account-guard'
 import {
     PARTNER_MANAGED_ERROR,
     isPartnerAccount,
@@ -41,8 +44,11 @@ export async function POST(request: Request) {
             )
         }
 
-        // Verificar que el usuario autenticado sea ADMIN
-        if (session.user.role !== UserRole.ADMIN) {
+        // This route only changes ADMIN passwords, so the actor must be an ADMIN too.
+        if (
+            !(await roleCan(session.user.role, 'usuarios.contrasena')) ||
+            isAdminAccountProtected(session.user.role, ADMIN_ROLE_CODE)
+        ) {
             return NextResponse.json(
                 { error: 'No autorizado. Solo administradores pueden establecer contraseñas.' },
                 { status: 403 }

@@ -1,3 +1,4 @@
+import { requireGrant } from '@/lib/auth/require-role'
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth/nextauth'
 import { getClientIp, getUserAgent } from '@/features/auth/lib/audit-logger'
@@ -10,6 +11,9 @@ import type {
 import type { ApiResponse } from '@/features/shared/types/api-response.types'
 
 export async function POST(request: NextRequest) {
+	const access = await requireGrant('carga.masiva')
+	if (!access.ok) return access.response
+
 	try {
 		const session = await auth()
 		if (!session?.user?.id) {

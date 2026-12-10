@@ -1,6 +1,7 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import { useSearchParams } from 'next/navigation'
+import { DEFAULT_ROLE_GRANTS } from '@/features/access-control/catalog/default-role-grants'
 import { useSession } from 'next-auth/react'
 import { isFlagEnabled } from '@/features/shared/lib/feature-flag'
 import { CrmTabs } from '@/features/leads/components/crm-tabs'
@@ -30,6 +31,11 @@ vi.mock('@/features/leads/hooks/use-lead-detail-sheet', () => ({ useLeadDetailSh
 
 const openLead = vi.fn()
 
+function mockSession(role: string) {
+	const grants = DEFAULT_ROLE_GRANTS[role as keyof typeof DEFAULT_ROLE_GRANTS]
+	vi.mocked(useSession).mockReturnValue({ data: { user: { role, grants } } } as never)
+}
+
 function setup(params: string, tasksEnabled: boolean, extraFlags: string[] = [], ghlImportEnabled = false) {
 	vi.mocked(useSearchParams).mockReturnValue(new URLSearchParams(params) as never)
 	const flags: Record<string, { enabled: boolean; value: null }> = { crm_tasks: { enabled: tasksEnabled, value: null } }
@@ -41,7 +47,7 @@ function setup(params: string, tasksEnabled: boolean, extraFlags: string[] = [],
 describe('CrmTabs', () => {
 	beforeEach(() => {
 		vi.clearAllMocks()
-		vi.mocked(useSession).mockReturnValue({ data: { user: { role: 'AGENTE' } } } as never)
+		mockSession('AGENTE')
 		vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
 		vi.mocked(useLeadDetailSheet).mockReturnValue({
 			lead: null,
@@ -65,7 +71,7 @@ describe('CrmTabs', () => {
 		['AGENTE', true, false],
 		['ADMIN', true, true],
 	])('shows GHL import for role %s with server flag %s only when authorized', (role, enabled, visible) => {
-		vi.mocked(useSession).mockReturnValue({ data: { user: { role } } } as never)
+		mockSession(role)
 		setup('', true, [], enabled)
 		expect(screen.getByTestId('leads-board')).toHaveAttribute('data-ghl-import', String(visible))
 	})

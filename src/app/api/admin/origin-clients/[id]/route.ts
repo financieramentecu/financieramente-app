@@ -1,3 +1,4 @@
+import { requireGrant } from '@/lib/auth/require-role'
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { updateClientOriginSchema } from '@/features/origins/lib/origins-schemas'
@@ -7,6 +8,9 @@ export async function GET(
 	request: Request,
 	{ params }: { params: Promise<{ id: string }> }
 ) {
+	const access = await requireGrant()
+	if (!access.ok) return access.response
+
 	try {
 		const { id } = await params
 		const origin = await prisma.clientOrigin.findUnique({
@@ -34,6 +38,9 @@ export async function PUT(
 	request: Request,
 	{ params }: { params: Promise<{ id: string }> }
 ) {
+	const access = await requireGrant('configuracion.catalogos_origen')
+	if (!access.ok) return access.response
+
 	try {
 		const { id } = await params
 		const body = await request.json()
@@ -85,6 +92,9 @@ export async function DELETE(
 	request: Request,
 	{ params }: { params: Promise<{ id: string }> }
 ) {
+	const access = await requireGrant('configuracion.catalogos_origen')
+	if (!access.ok) return access.response
+
 	try {
 		const { id } = await params
 		const origin = await prisma.clientOrigin.update({

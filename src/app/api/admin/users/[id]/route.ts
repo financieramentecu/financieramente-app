@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import { requireRole } from '@/lib/auth/require-role'
-import { UserRole } from '@/features/auth/lib/roles'
+import { requireRolePermission } from '@/lib/auth/require-role'
 import { logAuditEvent, AuditAction } from '@/features/auth/lib/audit-logger'
 import { validateRoleLevelPair } from '@/features/admin/users/lib/user-role-level-rules'
 import {
@@ -10,6 +9,13 @@ import {
 	isPartnerAccount,
 } from '@/features/admin/users/lib/partner-guard'
 import { Prisma } from '@prisma/client'
+import {
+	CUSTOM_ROLE_INACTIVE_ERROR,
+	INACTIVE_ROLE_ERROR,
+	isInactiveCustomRole,
+	roleChangeRejection,
+	userEditRejection,
+} from '@/features/admin/users/lib/admin-account-guard'
 
 /**
  * Thrown when the effective (roleCode, levelId) pair violates the
@@ -59,7 +65,7 @@ export async function GET(
 	request: Request,
 	{ params }: { params: Promise<{ id: string }> }
 ) {
-	const guard = await requireRole([UserRole.ADMIN])
+	const guard = await requireRolePermission('usuarios.ver')
 	if (!guard.ok) {
 		return guard.response
 	}
@@ -178,7 +184,7 @@ export async function PUT(
 	request: Request,
 	{ params }: { params: Promise<{ id: string }> }
 ) {
-	const guard = await requireRole([UserRole.ADMIN])
+	const guard = await requireRolePermission('usuarios.gestionar')
 	if (!guard.ok) {
 		return guard.response
 	}
@@ -222,6 +228,14 @@ export async function PUT(
 			)
 		}
 
+		const editRejection = userEditRejection(session.user, {
+			idUser: userId,
+			roleCode: existingUser.role?.code,
+		})
+		if (editRejection) {
+			return NextResponse.json({ success: false, error: editRejection }, { status: 403 })
+		}
+
 		const existingCategory = await fetchCategorySummary(
 			existingUser.idCategory
 		)
@@ -249,6 +263,16 @@ export async function PUT(
 
 		if (roleId !== undefined) {
 			if (roleId === null) {
+				if (existingUser.role) {
+					const rejection = await roleChangeRejection(
+						session.user.role,
+						existingUser.role.code,
+						null
+					)
+					if (rejection) {
+						return NextResponse.json({ success: false, error: rejection }, { status: 403 })
+					}
+				}
 				updateData.role = { disconnect: true }
 				resolvedRoleCode = null
 			} else {
@@ -260,6 +284,25 @@ export async function PUT(
 					return NextResponse.json(
 						{ success: false, error: 'Rol no encontrado' },
 						{ status: 400 }
+					)
+				}
+				if (role.idRole !== existingUser.idRole) {
+					const rejection = await roleChangeRejection(
+						session.user.role,
+						existingUser.role?.code,
+						role.code
+					)
+					if (rejection) {
+						return NextResponse.json({ success: false, error: rejection }, { status: 403 })
+					}
+				}
+				if (role.idRole !== existingUser.idRole && role.active === false) {
+					return NextResponse.json({ success: false, error: INACTIVE_ROLE_ERROR }, { status: 409 })
+				}
+				if (role.idRole !== existingUser.idRole && isInactiveCustomRole(role)) {
+					return NextResponse.json(
+						{ success: false, error: CUSTOM_ROLE_INACTIVE_ERROR },
+						{ status: 409 }
 					)
 				}
 				updateData.role = { connect: { idRole: role.idRole } }

@@ -14,7 +14,7 @@ import {
 	logAuditEvent,
 } from '@/features/auth/lib/audit-logger'
 import { identityNumberSchema } from '../lib/identity-number.schema'
-import { canRoleEditClientInfo } from '../lib/client-edit-permissions'
+import { roleCan } from '@/features/access-control/services/role-permission-check'
 import { shouldRevalidateIdentity } from '@/features/document-types/lib/should-revalidate-identity'
 import { resolveClientDocumentType } from '@/features/document-types/services/document-type.service'
 
@@ -81,7 +81,11 @@ export async function updateClient(
 	data: UpdateClientInput
 ): Promise<ApiResponse<Client>> {
 	try {
-		const guard = await requireWriteAccess()
+		// The creation form adjusts an existing client with `negocios.crear` only;
+		// identity and edit-context changes still require `clientes.editar` below.
+		const guard = await requireWriteAccess(
+			data.context === 'business-edit' ? 'negocios.editar' : 'negocios.crear'
+		)
 		if (!guard.ok) {
 			return {
 				data: null,
@@ -94,7 +98,7 @@ export async function updateClient(
 
 		const role = session.user.role
 		if (requiresPrivilegedRole(validatedData)) {
-			if (!canRoleEditClientInfo(role)) {
+			if (!(await roleCan(role, 'clientes.editar'))) {
 				return {
 					data: null,
 					error: 'No tienes permisos para editar la información del cliente',

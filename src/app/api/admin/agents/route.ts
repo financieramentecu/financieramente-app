@@ -1,10 +1,10 @@
+import { requireGrant } from '@/lib/auth/require-role'
 import { NextResponse } from 'next/server'
 
 import { prisma } from '@/lib/prisma'
-import { requireAuth } from '@/lib/auth/require-role'
 
 export async function GET() {
-	const guard = await requireAuth()
+	const guard = await requireGrant()
 	if (!guard.ok) {
 		return guard.response
 	}

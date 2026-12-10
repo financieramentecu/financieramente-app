@@ -5,6 +5,10 @@ import { processBatchService } from '@/features/load-file/services/process-batch
 import { MAX_BATCH_RECORDS } from '@/features/load-file/lib/process-batch-limits'
 import type { NextRequest } from 'next/server'
 
+// Authorization is covered by `catalog-guards.test.ts`.
+vi.mock('@/lib/auth/require-role', () => ({
+	requireGrant: vi.fn(async () => ({ ok: true })),
+}))
 vi.mock('@/lib/auth/nextauth')
 vi.mock('@/features/load-file/services/process-batch.service', () => ({
 	processBatchService: { processBatch: vi.fn() },
