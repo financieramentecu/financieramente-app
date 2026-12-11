@@ -101,10 +101,7 @@ export async function GET(
 		return NextResponse.json(
 			{
 				data: null,
-				error:
-					error instanceof Error
-						? error.message
-						: 'Error desconocido al obtener FileImport',
+				error: 'Error al obtener FileImport',
 			} satisfies ApiResponse<null>,
 			{ status: 500 }
 		)
@@ -179,10 +176,7 @@ export async function DELETE(
 		return NextResponse.json(
 			{
 				data: null,
-				error:
-					error instanceof Error
-						? error.message
-						: 'Error desconocido al eliminar FileImport',
+				error: 'Error al eliminar FileImport',
 			} satisfies ApiResponse<null>,
 			{ status: 500 }
 		)

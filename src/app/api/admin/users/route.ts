@@ -176,7 +176,6 @@ export async function GET(request: Request) {
 			{
 				success: false,
 				error: 'Error al listar usuarios',
-				details: error instanceof Error ? error.message : 'Error desconocido',
 			},
 			{ status: 500 }
 		)

@@ -156,7 +156,6 @@ export async function POST(
         return NextResponse.json(
             {
                 error: 'Error al exportar Excel',
-                details: error instanceof Error ? error.message : 'Error desconocido',
             },
             { status: 500 }
         )

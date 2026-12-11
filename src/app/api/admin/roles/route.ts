@@ -64,7 +64,6 @@ export async function GET() {
             {
                 success: false,
                 error: 'Error al obtener roles',
-                details: error instanceof Error ? error.message : 'Error desconocido',
             },
             { status: 500 }
         )

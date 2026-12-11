@@ -184,10 +184,7 @@ export async function GET(request: NextRequest) {
 		return NextResponse.json(
 			{
 				data: null,
-				error:
-					error instanceof Error
-						? error.message
-						: 'Error desconocido al obtener historial',
+				error: 'Error al obtener historial',
 			} satisfies ApiResponse<null>,
 			{ status: 500 }
 		)

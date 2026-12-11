@@ -29,7 +29,7 @@ export async function GET(
 		return NextResponse.json(
 			{
 				data: null,
-				error: error instanceof Error ? error.message : 'Error desconocido',
+				error: 'Error al obtener archivos disponibles',
 			},
 			{ status: 500 }
 		)
