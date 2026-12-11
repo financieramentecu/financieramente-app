@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useState, type FormEvent } from 'react'
 import { ArrowDown, ArrowUp, ChevronDown, Download, Search } from 'lucide-react'
 import { BulkLeadReassignment } from '@/features/leads/components/bulk-lead-reassignment'
+import { useHierarchyAdvisors } from '@/features/leads/hooks/use-hierarchy-advisors'
 import { Badge } from '@/features/shared/ui/badge'
 import { Button } from '@/features/shared/ui/button'
 import { Input } from '@/features/shared/ui/input'
@@ -127,6 +128,13 @@ function Pager({
 	)
 }
 
+function LeadReassignmentAction({ onReassigned }: { onReassigned: () => void }) {
+	const { state, canLead } = useHierarchyAdvisors(true)
+	return state.status === 'success' && canLead ? (
+		<BulkLeadReassignment onReassigned={onReassigned} />
+	) : null
+}
+
 /** CRM "Leads" tab: Twenty-style table with search, filters, sort, paging, totals and CSV export. */
 export function LeadsTable({
 	onOpenLead,
@@ -249,7 +257,7 @@ export function LeadsTable({
 					Sin actividad
 				</label>
 				<div className="ml-auto flex items-center gap-2">
-					{canReassign && <BulkLeadReassignment onReassigned={reload} />}
+					{canReassign && <LeadReassignmentAction onReassigned={reload} />}
 					{fieldsEnabled && canConfigure && <CrmSettingsDialog />}
 					{canExport && (
 						<Button asChild size="sm" variant="outline">

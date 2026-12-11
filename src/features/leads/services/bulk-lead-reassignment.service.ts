@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
+import { getAccessibleUserIds } from '@/features/auth/lib/hierarchy'
 import { AuditAction, logAuditEvent } from '@/features/auth/lib/audit-logger'
 import type { CrmActor } from '@/lib/auth/require-crm-actor'
 import type { CrmRequestContext } from '@/features/leads/crm/crm-request-context'
@@ -9,9 +10,15 @@ const REASSIGNMENT_PAGE_SIZE = 25
 
 type ReassignmentActor = Pick<CrmActor, 'idUser' | 'manageableUserIds' | 'canReassignAnyStrategy'>
 
-export function getReassignmentScope(actor: ReassignmentActor): Prisma.UserWhereInput {
+export async function getReassignmentScope(
+	actor: ReassignmentActor,
+	db: Pick<typeof prisma, '$queryRaw'> = prisma
+): Promise<Prisma.UserWhereInput> {
 	if (actor.canReassignAnyStrategy) return {}
-	return { idUser: { in: actor.manageableUserIds.filter((id) => id !== actor.idUser) } }
+	const teamIds = actor.manageableUserIds.length
+		? actor.manageableUserIds
+		: await getAccessibleUserIds(actor.idUser, db)
+	return { idUser: { in: teamIds.filter((id) => id !== actor.idUser) } }
 }
 
 export class LeadReassignmentError extends Error {
@@ -68,7 +75,7 @@ export async function reassignLeadPortfolio(
 ) {
 	const count = await prisma.$transaction(
 		async (tx) => {
-			const scope = getReassignmentScope(actor)
+			const scope = await getReassignmentScope(actor, tx)
 			const users = await tx.user.count({
 				where: {
 					AND: [scope, { OR: [{ idUser: sourceId }, { idUser: targetId, active: true }] }],

@@ -43,7 +43,7 @@ export async function GET(request: Request) {
 		if (!(await actorLeadsMoneyStrategies(guard.actor)))
 			return crmErrorResponse('Sin permisos para reasignar carteras.', 403)
 		const params = new URL(request.url).searchParams
-		const scope = getReassignmentScope(guard.actor)
+		const scope = await getReassignmentScope(guard.actor)
 		if (!params.has('sourceId')) {
 			return NextResponse.json({ data: await listReassignmentAdvisors(scope) })
 		}

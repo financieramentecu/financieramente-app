@@ -5,8 +5,10 @@ import { LeadsTable } from '@/features/leads/table/leads-table'
 import { fetchLeadTable, fetchOriginOptions, fetchStageOptions, fetchTagOptions } from '@/features/leads/table/lead-table-api'
 import type { LeadTablePage, LeadTableRow } from '@/features/leads/table/lead-table.types'
 import type { SavedLeadTableQuery } from '@/features/leads/views/lead-saved-view.types'
+import { useHierarchyAdvisors } from '@/features/leads/hooks/use-hierarchy-advisors'
 import { useCrmHierarchyFilter } from '@/features/leads/components/crm-hierarchy-shell'
 
+vi.mock('@/features/leads/hooks/use-hierarchy-advisors', () => ({ useHierarchyAdvisors: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: vi.fn(), useSearchParams: vi.fn(), usePathname: vi.fn() }))
 vi.mock('@/features/leads/components/crm-hierarchy-shell', async (importOriginal) => ({
 	...(await importOriginal<typeof import('@/features/leads/components/crm-hierarchy-shell')>()),
@@ -54,10 +56,10 @@ function page(overrides: Partial<LeadTablePage> = {}): LeadTablePage {
 	return { items: [row], total: 60, page: 1, pageSize: 25, totals: { estimatedValue: '1000000', weightedValue: '500000' }, ...overrides }
 }
 
-function renderTable(params = 'tab=leads', fieldsEnabled = true) {
+function renderTable(params = 'tab=leads', fieldsEnabled = true, canReassign = false) {
 	vi.mocked(useSearchParams).mockReturnValue(new URLSearchParams(params) as never)
 	const onOpenLead = vi.fn()
-	render(<LeadsTable onOpenLead={onOpenLead} fieldsEnabled={fieldsEnabled} />)
+	render(<LeadsTable onOpenLead={onOpenLead} fieldsEnabled={fieldsEnabled} canReassign={canReassign} />)
 	return { onOpenLead }
 }
 
@@ -82,6 +84,17 @@ describe('LeadsTable', () => {
 		expect(screen.getByText('Sin actividad · 9 días')).toBeInTheDocument()
 		expect(screen.getByLabelText('Totales del pipeline')).toHaveTextContent(/Valor ponderado\s*\$\s*500\.000/)
 		expect(screen.getByText('1–25 de 60 leads')).toBeInTheDocument()
+	})
+
+	it.each([false, true])('shows bulk reassignment only for a leader (%s)', async (canLead) => {
+		vi.mocked(useHierarchyAdvisors).mockReturnValue({
+			canLead,
+			state: { status: 'success', data: [], error: '' },
+		})
+		renderTable('tab=leads', true, true)
+		await screen.findByRole('button', { name: 'Ana Pérez' })
+		expect(useHierarchyAdvisors).toHaveBeenCalledWith(true)
+		expect(Boolean(screen.queryByRole('button', { name: 'Reasignar cartera' }))).toBe(canLead)
 	})
 
 	it('hides CRM field columns while crm_lead_fields is off', async () => {

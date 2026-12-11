@@ -8,6 +8,7 @@ import { propagatePersonGroupOwner } from '../lead-person-group.service'
 
 const tx = vi.hoisted(() => ({
 	user: { count: vi.fn() },
+	$queryRaw: vi.fn(),
 	lead: { count: vi.fn(), findMany: vi.fn() },
 	leadLink: { findFirst: vi.fn() },
 }))
@@ -30,14 +31,35 @@ beforeEach(() => {
 	vi.resetAllMocks()
 	transaction.mockImplementation((callback) => callback(tx))
 	tx.user.count.mockResolvedValue(2)
+	tx.$queryRaw.mockResolvedValue([])
 	tx.lead.count.mockResolvedValue(2)
 	tx.leadLink.findFirst.mockResolvedValue(null)
 })
 
-it('limits leaders to manageable descendants and requires the explicit global grant', () => {
-	expect(getReassignmentScope(leader)).toEqual({ idUser: { in: [2, 3] } })
-	expect(getReassignmentScope({ ...leader, canReassignAnyStrategy: true })).toEqual({})
-	expect(getReassignmentScope({ ...leader, manageableUserIds: [] })).toEqual({ idUser: { in: [] } })
+it('limits leaders to manageable descendants and requires the explicit global grant', async () => {
+	await expect(getReassignmentScope(leader)).resolves.toEqual({ idUser: { in: [2, 3] } })
+	await expect(getReassignmentScope({ ...leader, canReassignAnyStrategy: true })).resolves.toEqual({})
+	expect(tx.$queryRaw).not.toHaveBeenCalled()
+})
+
+it('uses only descendants when company-wide management lacks the global reassignment grant', async () => {
+	const actor = { ...leader, manageableUserIds: [] }
+	tx.$queryRaw.mockResolvedValue([{ id_user: 1 }, { id_user: 2 }, { id_user: 3 }])
+	await expect(getReassignmentScope(actor)).resolves.toEqual({ idUser: { in: [2, 3] } })
+
+	tx.user.count.mockResolvedValue(1)
+	await expect(reassignLeadPortfolio(actor, 2, 4, 2, ctx)).rejects.toMatchObject({ status: 403 })
+	expect(tx.user.count).toHaveBeenCalledWith({
+		where: {
+			AND: [{ idUser: { in: [2, 3] } }, { OR: [{ idUser: 2 }, { idUser: 4, active: true }] }],
+		},
+	})
+	expect(propagatePersonGroupOwner).not.toHaveBeenCalled()
+})
+
+it('does not widen scope for a company-wide manager without descendants', async () => {
+	tx.$queryRaw.mockResolvedValue([{ id_user: 1 }])
+	await expect(getReassignmentScope({ ...leader, manageableUserIds: [] })).resolves.toEqual({ idUser: { in: [] } })
 })
 
 it.each([
