@@ -71,6 +71,7 @@ export async function POST(request: Request) {
 			await server.close()
 		}
 	} catch {
+		console.error('[crm-mcp] Error interno durante http')
 		return new Response(null, { status: 500, headers })
 	}
 }

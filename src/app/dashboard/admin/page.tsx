@@ -2,7 +2,6 @@
 
 import { DashboardLayout } from '@/features/shared/layout/DashboardLayout'
 import { AdminCard } from '@/features/admin/shared/AdminCard'
-import { isSystemAdminRole } from '@/features/auth/lib/roles'
 import { useAuthSession } from '@/features/shared/hooks/use-auth-session'
 import { usePermissions } from '@/features/shared/hooks/use-permissions'
 import {
@@ -27,7 +26,7 @@ export default function AdminDashboardPage() {
 	const canManageCaptures = can('leads.gestionar_capturas')
 
 	const adminModules = [
-		...(isSystemAdminRole(user?.role) && user?.originalUserId == null
+		...(can('configuracion.tokens_mcp') && user?.originalUserId == null
 			? [
 					{
 						title: 'Tokens del MCP',

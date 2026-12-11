@@ -112,6 +112,7 @@ const ROWS: Readonly<Record<string, string>> = {
 	'configuracion.distribucion': 'Y - - - - -', // S6
 	'configuracion.distribucion_defecto': 'Y Y - - - -',
 	'configuracion.correo': 'Y - - - - -',
+	'configuracion.tokens_mcp': 'Y - - - - -',
 	'configuracion.tipos_documento': 'Y - - - - -',
 	'reportes.permisos': 'Y - - - - -',
 

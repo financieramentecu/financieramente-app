@@ -1,3 +1,4 @@
+import { AuditAction, logAuditEvent } from '@/features/auth/lib/audit-logger'
 import { crmMcpScope } from './crm-mcp-token.schemas'
 import { prisma } from '@/lib/prisma'
 import { generateRawToken, hashToken } from '@/features/auth/lib/account-token'
@@ -59,9 +60,15 @@ async function effectiveCrmMcpScopes(
 	})
 }
 
+interface TokenOperator {
+	readonly idUser: number
+	readonly email: string
+}
+
 export async function issueCrmMcpToken(
 	recipient: number | string,
-	scopes: readonly string[]
+	scopes: readonly string[],
+	operator?: TokenOperator
 ) {
 	const user = await prisma.user.findUnique({
 		where:
@@ -91,21 +98,35 @@ export async function issueCrmMcpToken(
 	const grant = await prisma.crmMcpToken.create({
 		data: {
 			idUser: user.idUser,
+			issuedBy: operator?.idUser,
 			scopes: [...scopes],
 			tokenHash: hashToken(token),
 			expiresAt: new Date(Date.now() + 15 * 60_000),
 		},
 		select: { id: true, expiresAt: true },
 	})
+	await logAuditEvent({
+		action: AuditAction.CRM_MCP_TOKEN_ISSUED,
+		userId: operator?.idUser,
+		email: operator?.email,
+		details: `Credencial MCP ${grant.id} emitida para el usuario ${user.idUser} desde ${operator ? 'panel' : 'CLI'}`,
+	})
 	return { ...grant, token }
 }
 
-export async function revokeCrmMcpToken(id: string) {
+export async function revokeCrmMcpToken(id: string, operator?: TokenOperator) {
 	const result = await prisma.crmMcpToken.updateMany({
 		where: { id, revokedAt: null },
 		data: { revokedAt: new Date() },
 	})
-	return result.count === 1
+	if (result.count !== 1) return false
+	await logAuditEvent({
+		action: AuditAction.CRM_MCP_TOKEN_REVOKED,
+		userId: operator?.idUser,
+		email: operator?.email,
+		details: `Credencial MCP ${id} revocada desde ${operator ? 'panel' : 'CLI'}`,
+	})
+	return true
 }
 
 export async function authenticateCrmMcp(authorization: string | null) {
@@ -150,7 +171,7 @@ export async function consumeCrmMcpCall(id: string, roleCode: string) {
 export async function listCrmMcpTokens(page: number) {
 	const pageSize = 25
 	const rows = await prisma.crmMcpToken.findMany({
-		orderBy: [{ expiresAt: 'desc' }, { id: 'desc' }],
+		orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
 		skip: (page - 1) * pageSize,
 		take: pageSize + 1,
 		select: {
@@ -159,6 +180,8 @@ export async function listCrmMcpTokens(page: number) {
 				select: { name: true, lastName: true, email: true, active: true },
 			},
 			scopes: true,
+			createdAt: true,
+			issuer: { select: { email: true } },
 			expiresAt: true,
 			revokedAt: true,
 			calls: true,

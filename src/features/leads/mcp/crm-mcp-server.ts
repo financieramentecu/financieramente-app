@@ -66,6 +66,7 @@ export function createCrmMcpServer(
 				return failure('Token expirado, revocado o sin saldo de llamadas')
 			return await action()
 		} catch {
+			console.error('[crm-mcp] Error interno durante tool')
 			return failure('No fue posible completar la operación')
 		}
 	}

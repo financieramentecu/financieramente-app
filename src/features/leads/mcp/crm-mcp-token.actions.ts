@@ -2,7 +2,6 @@
 
 import { revalidatePath } from 'next/cache'
 import { requireMcpTokenAdmin } from '@/lib/auth/require-mcp-token-admin'
-import { AuditAction, logAuditEvent } from '@/features/auth/lib/audit-logger'
 import {
 	CrmMcpTokenRecipientError,
 	issueCrmMcpToken,
@@ -46,15 +45,11 @@ export async function issueCrmMcpTokenAction(
 				error: 'Ingresa un correo válido y selecciona al menos un permiso.',
 			}
 
-		const { id, token, expiresAt } = await issueCrmMcpToken(parsed.data.email, [
-			...new Set(parsed.data.scopes),
-		])
-		await logAuditEvent({
-			action: AuditAction.CRM_MCP_TOKEN_ISSUED,
-			userId: admin.idUser,
-			email: admin.email,
-			details: `Credencial MCP ${id} emitida para ${parsed.data.email}`,
-		})
+		const { id, token, expiresAt } = await issueCrmMcpToken(
+			parsed.data.email,
+			[...new Set(parsed.data.scopes)],
+			admin
+		)
 		revalidatePath(crmMcpTokenAdminPath)
 		return { data: { id, token, expiresAt: expiresAt.toISOString() } }
 	} catch (error) {
@@ -83,15 +78,7 @@ export async function revokeCrmMcpTokenAction(
 		if (!id.success)
 			return { data: null, error: 'Identificador de token inválido.' }
 
-		const revoked = await revokeCrmMcpToken(id.data)
-		if (revoked) {
-			await logAuditEvent({
-				action: AuditAction.CRM_MCP_TOKEN_REVOKED,
-				userId: admin.idUser,
-				email: admin.email,
-				details: `Credencial MCP ${id.data} revocada`,
-			})
-		}
+		const revoked = await revokeCrmMcpToken(id.data, admin)
 		revalidatePath(crmMcpTokenAdminPath)
 		return revoked
 			? { data: true }

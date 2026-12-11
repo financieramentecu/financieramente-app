@@ -1,4 +1,3 @@
-import { isSystemAdminRole } from '@/features/auth/lib/roles'
 import { can } from '@/features/access-control/lib/authorization'
 import { menuTemplateForRole } from '@/features/access-control/lib/menu-template'
 import type { RoleGrants } from '@/features/access-control/types/access-control.types'
@@ -32,7 +31,9 @@ const ITEM_PERMISSION: Readonly<Record<string, string>> = {
 }
 
 /** Entries a read-only viewer (can see businesses but not edit them) never gets. */
-const HIDDEN_FROM_READ_ONLY: ReadonlySet<string> = new Set(['Mis distribuciones'])
+const HIDDEN_FROM_READ_ONLY: ReadonlySet<string> = new Set([
+	'Mis distribuciones',
+])
 
 /** Permission behind each Liquidaciones sub-entry. */
 const LIQUIDACIONES_PERMISSION: Readonly<Record<string, string>> = {
@@ -60,6 +61,7 @@ const ADMIN_SUBITEM_PERMISSIONS: Readonly<Record<string, readonly string[]>> = {
 	Descuentos: [VIEW, 'configuracion.catalogos'],
 	'Columnas del Funnel de Leads': [VIEW, 'leads.configurar_funnel'],
 	'Permisos de Reportes': [VIEW, 'reportes.permisos'],
+	'Tokens del MCP': ['configuracion.tokens_mcp'],
 	'Tipos de Documento': ['configuracion.tipos_documento'],
 }
 
@@ -100,20 +102,26 @@ export function buildMenuByRole(
 	}
 
 	const allowed = (code: string) => can(grants, code)
-	const isReadOnlyViewer = allowed('negocios.ver') && !allowed('negocios.editar')
+	const isReadOnlyViewer =
+		allowed('negocios.ver') && !allowed('negocios.editar')
 	const filteredItems: MenuItem[] = []
 
 	for (const item of ALL_MENU_ITEMS) {
 		const permission = ITEM_PERMISSION[item.title]
 		if (permission) {
-			if (item.title === 'Calculadora' && flags?.isCalculadoraEnabled === false) {
+			if (
+				item.title === 'Calculadora' &&
+				flags?.isCalculadoraEnabled === false
+			) {
 				continue
 			}
 			if (isReadOnlyViewer && HIDDEN_FROM_READ_ONLY.has(item.title)) continue
 			if (allowed(permission)) {
 				// Negocios carries the CRM sub-item, gated by its own permission.
 				filteredItems.push(
-					item.title === 'Negocios' ? buildNegociosMenuItem(item, grants, flags) : item
+					item.title === 'Negocios'
+						? buildNegociosMenuItem(item, grants, flags)
+						: item
 				)
 			}
 			continue
@@ -147,9 +155,8 @@ export function buildMenuByRole(
 		// Administración: each sub-entry follows its own permission
 		if (item.title === 'Administración') {
 			const subItems = item.subItems?.filter((subItem) => {
-				if (subItem.url === '/dashboard/admin/mcp-tokens') {
-					return isSystemAdminRole(role) && !flags?.isImpersonating
-				}
+				if (flags?.isImpersonating && subItem.title === 'Tokens del MCP')
+					return false
 				const codes = ADMIN_SUBITEM_PERMISSIONS[subItem.title]
 				return codes !== undefined && codes.some(allowed)
 			})
@@ -172,7 +179,8 @@ function buildNegociosMenuItem(
 	grants: RoleGrants,
 	flags?: BuildMenuFlags
 ): MenuItem {
-	const canOpenCrm = can(grants, 'leads.gestionar') || flags?.canViewOthersCrm === true
+	const canOpenCrm =
+		can(grants, 'leads.gestionar') || flags?.canViewOthersCrm === true
 	const subItems = item.subItems?.filter(
 		(subItem) => subItem.url !== CRM_MENU_ITEM.url || canOpenCrm
 	)
@@ -198,8 +206,7 @@ function buildReportesMenuItem(
 	}
 
 	const source =
-		baseItem ??
-		ALL_MENU_ITEMS.find((item) => item.title === 'Reportes')
+		baseItem ?? ALL_MENU_ITEMS.find((item) => item.title === 'Reportes')
 
 	if (!source) {
 		return null
@@ -224,8 +231,6 @@ function buildReportesMenuItem(
 /**
  * Obtiene la URL de redirección post-login según el rol
  */
-export function getRedirectUrlByRole(
-	_role: string | null | undefined
-): string {
+export function getRedirectUrlByRole(_role: string | null | undefined): string {
 	return '/dashboard/negocios'
 }

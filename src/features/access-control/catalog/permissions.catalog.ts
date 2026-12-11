@@ -117,6 +117,7 @@ export const PERMISSION_CATALOG: readonly PermissionDefinition[] = [
 		['configuracion.distribucion', 'Distribución de comisiones y descuentos'],
 		['configuracion.distribucion_defecto', 'Distribución por defecto'],
 		['configuracion.correo', 'Enviar y probar correos del sistema'],
+		['configuracion.tokens_mcp', 'Administrar tokens del MCP'],
 		['configuracion.tipos_documento', 'Tipos de documento'],
 		['reportes.permisos', 'Permisos de reportes'],
 	]),

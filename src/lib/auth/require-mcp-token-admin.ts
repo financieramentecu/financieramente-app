@@ -1,6 +1,6 @@
 import 'server-only'
+import { roleCan } from '@/features/access-control/services/role-permission-check'
 import { auth } from '@/lib/auth/nextauth'
-import { isSystemAdminRole } from '@/features/auth/lib/roles'
 import { getSessionUserState } from '@/features/auth/services/session-user.service'
 
 export async function requireMcpTokenAdmin() {
@@ -14,14 +14,16 @@ export async function requireMcpTokenAdmin() {
 		!Number.isSafeInteger(idUser) ||
 		idUser <= 0 ||
 		idUser > 2147483647 ||
-		user.originalUserId != null ||
-		!isSystemAdminRole(user.role)
+		user.originalUserId != null
 	) {
 		return { ok: false, status: 403 } as const
 	}
 
 	const current = await getSessionUserState(idUser)
-	if (!current?.active || !isSystemAdminRole(current.roleCode)) {
+	if (
+		!current?.active ||
+		!(await roleCan(current.roleCode, 'configuracion.tokens_mcp'))
+	) {
 		return { ok: false, status: 403 } as const
 	}
 

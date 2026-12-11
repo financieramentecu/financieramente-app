@@ -85,6 +85,7 @@ export default async function CrmMcpTokensPage({
 									<TableRow>
 										<TableHead>Usuario e ID</TableHead>
 										<TableHead>Permisos</TableHead>
+										<TableHead>Emisión (Bogotá)</TableHead>
 										<TableHead>Vencimiento (Bogotá)</TableHead>
 										<TableHead>Uso</TableHead>
 										<TableHead>Estado</TableHead>
@@ -124,6 +125,12 @@ export default async function CrmMcpTokensPage({
 													{scopes
 														.map((scope) => crmMcpScopeLabels[scope])
 														.join(', ') || '—'}
+												</TableCell>
+												<TableCell>
+													{formatDateTimeBogota(token.createdAt)}
+													<div className="text-sm text-muted-foreground">
+														{token.issuer?.email ?? 'Sin usuario emisor'}
+													</div>
 												</TableCell>
 												<TableCell>
 													{formatDateTimeBogota(token.expiresAt)}

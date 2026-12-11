@@ -12,7 +12,11 @@ import {
 	issueCrmMcpTokenAction,
 	revokeCrmMcpTokenAction,
 } from '../crm-mcp-token.actions'
-import { listCrmMcpTokens } from '../crm-mcp-token.service'
+import {
+	issueCrmMcpToken,
+	listCrmMcpTokens,
+	revokeCrmMcpToken,
+} from '../crm-mcp-token.service'
 
 vi.mock('server-only', () => ({}))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
@@ -28,6 +32,10 @@ vi.mock('@/features/auth/lib/audit-logger', () => ({
 	logAuditEvent: vi.fn(),
 }))
 vi.mock('@/features/access-control/services/role-permission-check', () => ({
+	roleCan: vi.fn(
+		async (role, permission) =>
+			role === 'ADMIN' && permission === 'configuracion.tokens_mcp'
+	),
 	getRoleGrants: vi
 		.fn()
 		.mockResolvedValue({ 'leads.gestionar': { scope: 'OWN' } }),
@@ -147,9 +155,33 @@ describe('MCP token administration', () => {
 		expect(revalidatePath).toHaveBeenCalledWith('/dashboard/admin/mcp-tokens')
 	})
 
+	it('audits CLI issuance and revocation without an authenticated panel actor', async () => {
+		const issued = await issueCrmMcpToken(7, ['read'])
+		expect(await revokeCrmMcpToken(issued.id)).toBe(true)
+		expect(logAuditEvent).toHaveBeenCalledWith(
+			expect.objectContaining({
+				action: 'CRM_MCP_TOKEN_ISSUED',
+				details: expect.stringContaining('desde CLI'),
+			})
+		)
+		expect(logAuditEvent).toHaveBeenCalledWith(
+			expect.objectContaining({
+				action: 'CRM_MCP_TOKEN_REVOKED',
+				details: expect.stringContaining('desde CLI'),
+			})
+		)
+		expect(JSON.stringify(vi.mocked(logAuditEvent).mock.calls)).not.toContain(
+			issued.token
+		)
+	})
+
 	it('shows the navigation entry only for a direct administrator', () => {
 		const show = (role: string, isImpersonating: boolean) =>
-			buildMenuByRole(role, {}, { isImpersonating }).some((item) =>
+			buildMenuByRole(
+				role,
+				role === 'ADMIN' ? { 'configuracion.tokens_mcp': {} } : {},
+				{ isImpersonating }
+			).some((item) =>
 				item.subItems?.some(
 					(subItem) => subItem.url === '/dashboard/admin/mcp-tokens'
 				)
