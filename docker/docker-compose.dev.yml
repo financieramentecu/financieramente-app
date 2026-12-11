@@ -1,0 +1,34 @@
+# Local development database only. The app runs natively with `npm run dev`.
+# Same image as QA and prod (postgres:15-alpine). Data lives in a named volume.
+#
+#   npm run db:dev:up      # start
+#   npm run db:dev:down    # stop (keeps data)
+#   npm run db:dev:reset   # stop and delete all local data
+#
+# DATABASE_URL="postgresql://financieramente:financieramente@localhost:5432/financieramente_dev"
+
+name: financieramente-dev
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: financieramente-postgres-dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: financieramente
+      POSTGRES_PASSWORD: financieramente
+      POSTGRES_DB: financieramente_dev
+    ports:
+      # Loopback only: never reachable from the local network.
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - postgres_dev_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        ['CMD-SHELL', 'pg_isready -U financieramente -d financieramente_dev']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres_dev_data:

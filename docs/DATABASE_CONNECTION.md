@@ -2,7 +2,35 @@
 
 Esta guía explica las diferentes opciones para conectarte a las bases de datos desde tu entorno de desarrollo local.
 
-## Opción A: Neon para Desarrollo (Recomendado) ⭐
+## Postgres local con Docker (recomendado)
+
+Base de datos solo en tu máquina, con la misma imagen que QA y prod (`postgres:15-alpine`). La app sigue corriendo nativa con `npm run dev`. Las migraciones que pruebes aquí no afectan a nadie más.
+
+```bash
+npm run db:dev:up      # levanta Postgres en 127.0.0.1:5432 y espera a que esté listo
+npm run db:dev:down    # lo apaga (conserva los datos)
+npm run db:dev:reset   # lo apaga y borra todos los datos locales
+```
+
+En `.env.local` usa la misma URL para las dos variables (en local no hay pooler):
+
+```bash
+DATABASE_URL="postgresql://financieramente:financieramente@localhost:5432/financieramente_dev"
+DIRECT_URL="postgresql://financieramente:financieramente@localhost:5432/financieramente_dev"
+```
+
+Primera vez (o después de `db:dev:reset`):
+
+```bash
+npm run db:dev:up
+npx prisma migrate deploy
+npx tsx --env-file=.env.local prisma/seed.ts   # carga SUPER_ADMIN_PASSWORD para crear admin@financieramentecu.com
+npm run prisma:seed:permissions
+```
+
+`npm run prisma:seed` no lee `.env.local`; sin `--env-file` el seed omite el Super Admin.
+
+## Opción A: Neon para Desarrollo
 
 ### ¿Por qué Neon?
 
