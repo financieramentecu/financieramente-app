@@ -110,11 +110,15 @@ ok "Backup restored."
 info "Applying migrations newer than the backup..."
 DATABASE_URL="$LOCAL_URL" DIRECT_URL="$LOCAL_URL" npx prisma migrate deploy 2>&1 | tail -1
 
+info "Enabling local admin login..."
+DATABASE_URL="$LOCAL_URL" npx tsx scripts/dev-local-admin.ts ||
+	echo -e "${YELLOW}Admin login not set. Run: npm run db:dev:admin -- <email> <password>${NC}"
+
 info "Row counts:"
 docker exec "$CONTAINER_NAME" psql -U "$DB_USER" -d "$DB_NAME" -Atc \
 	"select 'users: ' || count(*) from \"user\" union all select 'businesses: ' || count(*) from business;"
 
 echo
-ok "Done. Users and passwords now come from the backup."
-echo "   To set a local password: DATABASE_URL=\"$LOCAL_URL\" npx tsx scripts/set-admin-password.ts <email> <password>"
+ok "Done. Other users and passwords come from the backup."
+echo "   Local admin: admin@financieramentecu.com with SUPER_ADMIN_PASSWORD from .env.local (npm run db:dev:admin to redo it)."
 echo "   The backup holds real client data: delete it when you no longer need it."

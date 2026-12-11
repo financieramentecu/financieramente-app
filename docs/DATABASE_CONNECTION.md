@@ -40,7 +40,7 @@ npm run db:dev:restore -- ruta/al/archivo.dump  # o un archivo específico
 npm run db:dev:restore -- 'https://…/backups/db/financieramente_….dump'  # o la URL (enlace pre-firmado si el objeto es privado)
 ```
 
-El script borra la base local, restaura el backup (`pg_restore --no-owner --no-acl`), aplica las migraciones que el backup aún no tiene y muestra conteos. Después de restaurar, los usuarios y claves son los de producción; para fijar una clave local usa `scripts/set-admin-password.ts`. El backup tiene datos reales de clientes: no lo compartas y bórralo cuando ya no lo necesites.
+El script borra la base local, restaura el backup (`pg_restore --no-owner --no-acl`), aplica las migraciones que el backup aún no tiene y muestra conteos. Al final, el script deja `admin@financieramentecu.com` como ADMIN con login por contraseña usando `SUPER_ADMIN_PASSWORD` de `.env.local` (en producción ese usuario puede tener otro rol o ser solo SSO). Para repetirlo o usar otro usuario: `npm run db:dev:admin -- <email> <clave>`; solo funciona contra la base local. El resto de usuarios y claves son los de producción. El backup tiene datos reales de clientes: no lo compartas y bórralo cuando ya no lo necesites.
 
 ## Opción A: Neon para Desarrollo
 
