@@ -123,7 +123,7 @@ describe('LeadDetailSheet', () => {
 		expect(screen.queryByText('Ver en CRM')).not.toBeInTheDocument()
 	})
 
-	it('hides Money Strategy assignment from an advisor who leads nobody', () => {
+	it('hides Money Strategist assignment from an advisor who leads nobody', () => {
 		render(
 			<LeadDetailSheet
 				lead={buildLead()}
@@ -133,11 +133,11 @@ describe('LeadDetailSheet', () => {
 			/>
 		)
 		expect(
-			screen.queryByRole('combobox', { name: 'Money Strategy disponibles' })
+			screen.queryByRole('combobox', { name: 'Money Strategist disponibles' })
 		).not.toBeInTheDocument()
 	})
 
-	it('shows Money Strategy assignment to the leader in charge', () => {
+	it('shows Money Strategist assignment to the leader in charge', () => {
 		advisorAccess.current = {
 			state: {
 				status: 'success',
@@ -150,7 +150,7 @@ describe('LeadDetailSheet', () => {
 			<LeadDetailSheet lead={buildLead()} open={true} onOpenChange={vi.fn()} />
 		)
 		expect(
-			screen.getByRole('combobox', { name: 'Money Strategy disponibles' })
+			screen.getByRole('combobox', { name: 'Money Strategist disponibles' })
 		).toBeInTheDocument()
 	})
 

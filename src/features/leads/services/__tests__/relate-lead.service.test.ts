@@ -120,13 +120,13 @@ describe('relateLead', () => {
 				idLead: 239,
 				name: 'Danna',
 				lastName: 'Guzman',
-				originTag: 'Money Strategy',
+				originTag: 'Money Strategist',
 				idUser: 15,
 				active: true,
 			} as never)
 		vi.mocked(prisma.clientOrigin.findFirst).mockResolvedValue({
 			idClientOrigin: 4,
-			name: 'Money Strategy',
+			name: 'Money Strategist',
 			status: true,
 		} as never)
 		vi.mocked(prisma.leadLink.findFirst).mockResolvedValue(null)
@@ -177,7 +177,7 @@ describe('relateLead', () => {
 				idLead: 239,
 				name: 'Danna',
 				lastName: 'Guzman',
-				originTag: 'Money Strategy',
+				originTag: 'Money Strategist',
 				idUser: 15,
 				active: true,
 			} as never)

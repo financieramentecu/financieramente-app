@@ -164,10 +164,10 @@ function CreateLeadForm({
 					</p>
 					{advisors.state.status === 'success' && advisors.canLead ? (
 						<div className="space-y-1">
-							<p className="text-sm font-medium">Money Strategy</p>
+							<p className="text-sm font-medium">Money Strategist</p>
 							<SingleSelect
-								ariaLabel="Money Strategy"
-								searchLabel="Buscar Money Strategy"
+								ariaLabel="Money Strategist"
+								searchLabel="Buscar Money Strategist"
 								placeholder="Asignarme el lead"
 								value={idUser}
 								onChange={setIdUser}

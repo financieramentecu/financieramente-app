@@ -78,7 +78,7 @@ export async function POST(request: Request) {
 				!canAssignWithinScope(actor, idUser))
 		) {
 			return crmErrorResponse(
-				'Sin permisos para asignar este Money Strategy',
+				'Sin permisos para asignar este Money Strategist',
 				403
 			)
 		}

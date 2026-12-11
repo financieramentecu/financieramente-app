@@ -123,8 +123,8 @@ export function describeTimelineEntry(entry: TimelineEntryDto): TimelineEntryVie
 
 function describeChange(entry: TimelineChangeDto): TimelineEntryView {
 	const from =
-		entry.fromLabel ?? (entry.change === 'OWNER' ? 'Sin Money Strategy' : 'Sin origen')
-	const title = entry.change === 'OWNER' ? 'Cambio de Money Strategy' : 'Cambio de origen'
+		entry.fromLabel ?? (entry.change === 'OWNER' ? 'Sin Money Strategist' : 'Sin origen')
+	const title = entry.change === 'OWNER' ? 'Cambio de Money Strategist' : 'Cambio de origen'
 	return {
 		title,
 		detail: `${from} → ${entry.toLabel}`,
@@ -142,7 +142,7 @@ function describeIngress(entry: TimelineIngressDto): TimelineEntryView {
 			: hasOrigin
 				? `Está relacionado con ${entry.incomingLeadName}. Ese ingreso es por ${entry.originName}.`
 				: `Está relacionado con ${entry.incomingLeadName}.`
-	const meta = entry.source === 'MANUAL' ? 'Mismo Money Strategy · Validado en el CRM' : 'Coincidencia de datos de contacto'
+	const meta = entry.source === 'MANUAL' ? 'Mismo Money Strategist · Validado en el CRM' : 'Coincidencia de datos de contacto'
 	return {
 		title: 'Relación entre leads',
 		detail,

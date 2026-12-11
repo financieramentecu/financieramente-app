@@ -44,7 +44,7 @@ export async function createLead(
 				if (!owner)
 					return {
 						ok: false,
-						error: 'El Money Strategy no existe o está inactivo',
+						error: 'El Money Strategist no existe o está inactivo',
 						status: 400,
 					}
 				if (!column)
@@ -203,7 +203,7 @@ export async function createLead(
 			await logAuditEvent({
 				...ctx,
 				action: AuditAction.LEAD_CREATED,
-				details: `Lead ${result.lead.idLead} creado desde Pipelines con origen Propio y Money Strategy ${idUser}`,
+				details: `Lead ${result.lead.idLead} creado desde Pipelines con origen Propio y Money Strategist ${idUser}`,
 			})
 		return result
 	} catch (cause) {

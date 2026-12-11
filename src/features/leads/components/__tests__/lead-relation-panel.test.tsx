@@ -7,9 +7,9 @@ const relate = vi.fn()
 
 vi.mock('@/features/leads/hooks/use-relate-lead', () => ({
 	useRelateLead: () => ({ state: { status: 'idle', data: undefined, error: '' }, relate }),
-	fetchOriginOptions: vi.fn().mockResolvedValue([{ idClientOrigin: 4, name: 'Money Strategy' }]),
+	fetchOriginOptions: vi.fn().mockResolvedValue([{ idClientOrigin: 4, name: 'Money Strategist' }]),
 	fetchLeadCandidates: vi.fn().mockResolvedValue([
-		{ idLead: 239, name: 'Danna Guzman', email: null, phone: null, originTag: 'Money Strategy' },
+		{ idLead: 239, name: 'Danna Guzman', email: null, phone: null, originTag: 'Money Strategist' },
 	]),
 }))
 
@@ -69,7 +69,7 @@ describe('LeadRelationPanel', () => {
 				idLeadLink: 2,
 				otherLeadId: 239,
 				otherName: 'Danna Guzman',
-				originName: 'Money Strategy',
+				originName: 'Money Strategist',
 				side: 'incoming',
 				source: 'MANUAL',
 				linkedAt: '2026-11-20T16:00:00.000Z',
@@ -87,7 +87,7 @@ describe('LeadRelationPanel', () => {
 		await user.click(screen.getByRole('button', { name: 'Relacionar lead' }))
 
 		expect(relate).toHaveBeenCalledWith(240, 239, 4)
-		expect(await screen.findByText('Ingresó por Money Strategy y está relacionado con Danna Guzman.')).toBeInTheDocument()
+		expect(await screen.findByText('Ingresó por Money Strategist y está relacionado con Danna Guzman.')).toBeInTheDocument()
 		expect(onRelated).toHaveBeenCalledWith({ idUser: 9, ownerName: 'Ana Torres' }, expect.any(Array))
 	})
 

@@ -16,7 +16,7 @@ export function canManageCrm(grants: RoleGrants | null | undefined): boolean {
 }
 
 /**
- * Changing the Money Strategy and relating leads is limited to whoever may
+ * Changing the Money Strategist and relating leads is limited to whoever may
  * reassign any lead (`leads.reasignar_estrategia`) or someone who already
  * leads other people. A leaf advisor only sees the result.
  */

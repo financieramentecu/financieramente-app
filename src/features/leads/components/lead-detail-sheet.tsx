@@ -284,7 +284,7 @@ export function LeadDetailSheet({
 							</div>
 						) : (
 							<span className="mr-8 shrink-0 text-xs text-slate-500">
-								Sin Money Strategy
+								Sin Money Strategist
 							</span>
 						)}
 					</div>

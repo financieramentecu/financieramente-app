@@ -261,7 +261,7 @@ export async function importLeadsFromCsv(
 							idActor: actor.userId ?? null,
 							actorLabel,
 							fromLabel: userLabel(activeUsers, existing?.idUser),
-							toLabel: userLabel(activeUsers, ownerId) ?? 'Sin Money Strategy',
+							toLabel: userLabel(activeUsers, ownerId) ?? 'Sin Money Strategist',
 							changedAt: receivedAt,
 						})
 					const nextOrigin =

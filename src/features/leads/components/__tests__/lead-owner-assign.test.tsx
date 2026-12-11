@@ -23,7 +23,7 @@ describe('LeadOwnerAssign', () => {
 		)
 	})
 
-	it('searches the list and assigns only the chosen Money Strategy', async () => {
+	it('searches the list and assigns only the chosen Money Strategist', async () => {
 		const onAssigned = vi.fn()
 		render(
 			<LeadOwnerAssign
@@ -36,9 +36,9 @@ describe('LeadOwnerAssign', () => {
 			/>
 		)
 
-		expect(screen.getByText('Sin Money Strategy')).toBeInTheDocument()
-		fireEvent.click(screen.getByRole('combobox', { name: 'Money Strategy disponibles' }))
-		fireEvent.change(screen.getByRole('textbox', { name: 'Buscar Money Strategy' }), {
+		expect(screen.getByText('Sin Money Strategist')).toBeInTheDocument()
+		fireEvent.click(screen.getByRole('combobox', { name: 'Money Strategist disponibles' }))
+		fireEvent.change(screen.getByRole('textbox', { name: 'Buscar Money Strategist' }), {
 			target: { value: 'Laura' },
 		})
 
@@ -46,10 +46,10 @@ describe('LeadOwnerAssign', () => {
 		expect(screen.queryByRole('option', { name: 'Ana Mendiola' })).not.toBeInTheDocument()
 
 		fireEvent.click(screen.getByRole('option', { name: 'Laura Gomez' }))
-		expect(screen.getByRole('combobox', { name: 'Money Strategy disponibles' })).toHaveTextContent('Laura Gomez')
+		expect(screen.getByRole('combobox', { name: 'Money Strategist disponibles' })).toHaveTextContent('Laura Gomez')
 		expect(screen.queryByRole('option', { name: 'Ana Mendiola' })).not.toBeInTheDocument()
 
-		fireEvent.click(screen.getByRole('button', { name: 'Asignar Money Strategy' }))
+		fireEvent.click(screen.getByRole('button', { name: 'Asignar Money Strategist' }))
 
 		await waitFor(() => {
 			expect(onAssigned).toHaveBeenCalledWith({
@@ -59,7 +59,7 @@ describe('LeadOwnerAssign', () => {
 		})
 	})
 
-	it('shows the assigned Money Strategy as the selected option', () => {
+	it('shows the assigned Money Strategist as the selected option', () => {
 		render(
 			<LeadOwnerAssign
 				idLead={12}
@@ -70,12 +70,12 @@ describe('LeadOwnerAssign', () => {
 			/>
 		)
 
-		expect(screen.getByRole('combobox', { name: 'Money Strategy disponibles' })).toHaveTextContent(
+		expect(screen.getByRole('combobox', { name: 'Money Strategist disponibles' })).toHaveTextContent(
 			'Laura Gomez'
 		)
 	})
 
-	it('keeps the assigned Money Strategy visible when they are outside the hierarchy list', () => {
+	it('keeps the assigned Money Strategist visible when they are outside the hierarchy list', () => {
 		render(
 			<LeadOwnerAssign
 				idLead={12}
@@ -86,8 +86,8 @@ describe('LeadOwnerAssign', () => {
 			/>
 		)
 
-		fireEvent.click(screen.getByRole('combobox', { name: 'Money Strategy disponibles' }))
-		expect(screen.getByRole('combobox', { name: 'Money Strategy disponibles' })).toHaveTextContent(
+		fireEvent.click(screen.getByRole('combobox', { name: 'Money Strategist disponibles' }))
+		expect(screen.getByRole('combobox', { name: 'Money Strategist disponibles' })).toHaveTextContent(
 			'Camilo Asesor'
 		)
 		expect(screen.getByRole('option', { name: 'Camilo Asesor' })).toBeInTheDocument()
