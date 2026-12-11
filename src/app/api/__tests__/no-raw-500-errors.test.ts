@@ -42,18 +42,40 @@ function jsonCalls(source: string): { line: number; body: string }[] {
 	return calls
 }
 
+/** Line numbers of the 500 responses in `source` that expose the raw error. */
+function raw500LeakLines(source: string): number[] {
+	return jsonCalls(source)
+		.filter(
+			({ body }) => /status:\s*500\b/.test(body) && RAW_ERROR_PATTERN.test(body)
+		)
+		.map(({ line }) => line)
+}
+
 function findRaw500Leaks(files: string[]): string[] {
 	return files.flatMap((file) =>
-		jsonCalls(readFileSync(file, 'utf8'))
-			.filter(
-				({ body }) =>
-					/status:\s*500\b/.test(body) && RAW_ERROR_PATTERN.test(body)
-			)
-			.map(({ line }) => `${relative(API_ROOT, file)}:${line}`)
+		raw500LeakLines(readFileSync(file, 'utf8')).map(
+			(line) => `${relative(API_ROOT, file)}:${line}`
+		)
 	)
 }
 
 describe('API 500 responses', () => {
+	it('scans the API route handlers', () => {
+		expect(listRouteFiles(API_ROOT).length).toBeGreaterThan(0)
+	})
+
+	it('detects a 500 response that exposes the raw error', () => {
+		const leaking = `
+			return NextResponse.json(
+				{ error: 'Error', details: error instanceof Error ? error.message : undefined },
+				{ status: 500 }
+			)`
+		const safe = `
+			return NextResponse.json({ error: 'Error al crear producto' }, { status: 500 })`
+		expect(raw500LeakLines(leaking)).toHaveLength(1)
+		expect(raw500LeakLines(safe)).toEqual([])
+	})
+
 	it('never return the raw error message to the client', () => {
 		expect(findRaw500Leaks(listRouteFiles(API_ROOT))).toEqual([])
 	})
