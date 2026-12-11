@@ -161,7 +161,7 @@ describe('admin-notifications', () => {
 			const html = generateNotificationHTML(params)
 
 			expect(html).toContain('Nuevo Usuario Registrado')
-			expect(html).toContain('Sistema Financieramente')
+			expect(html).toContain('Sistema Money Hub')
 			expect(html).toContain('Revisar y Activar')
 			expect(html).toContain('Pendiente de Activación')
 		})
@@ -172,19 +172,19 @@ describe('admin-notifications', () => {
 			expect(html).toContain('Hola Admin Test,')
 		})
 
-		it('debe incluir logo de Financieramente', () => {
+		it('debe incluir logo de Money Hub', () => {
 			const html = generateNotificationHTML(params)
 
 			expect(html).toContain('/brand/logo-on-light.svg')
 			expect(html).toContain('<img')
-			expect(html).toContain('alt="Financieramente"')
+			expect(html).toContain('alt="Money Hub"')
 		})
 
 		it('debe incluir footer con copyright', () => {
 			const html = generateNotificationHTML(params)
 			const currentYear = new Date().getFullYear()
 
-			expect(html).toContain('Financieramente')
+			expect(html).toContain('Money Hub')
 			expect(html).toContain(currentYear.toString())
 		})
 	})

@@ -10,7 +10,7 @@ export type PasswordResetEmailParams = AccountLinkEmailParams
 
 const CONTENT = {
 	path: '/reset-password',
-	subject: 'Restablece tu contraseña - Financieramente',
+	subject: 'Restablece tu contraseña - Money Hub',
 	title: 'Restablece tu contraseña',
 	intro:
 		'Recibimos una solicitud para restablecer la contraseña de tu cuenta. Usa el siguiente enlace para crear una nueva.',

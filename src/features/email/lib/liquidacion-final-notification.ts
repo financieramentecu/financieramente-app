@@ -99,7 +99,7 @@ export function buildLiquidacionFinalHtml(
 		</div>
 
 		<p class="message" style="margin-top: 24px;">
-			Puedes revisar el historial completo y los comprobantes detallados en el portal de Financieramente.
+			Puedes revisar el historial completo y los comprobantes detallados en el portal de Money Hub.
 		</p>
 	`
 
@@ -107,7 +107,7 @@ export function buildLiquidacionFinalHtml(
 
 	const html = buildEmailTemplate({
 		title: '✅ Liquidación Final Completada',
-		subtitle: 'Sistema Financieramente',
+		subtitle: 'Sistema Money Hub',
 		logoUrl,
 		content,
 		showLogoImage: true,
@@ -138,7 +138,7 @@ export function generateLiquidacionFinalPlainText(
 
 	return `
 Liquidación Final Completada
-Sistema Financieramente
+Sistema Money Hub
 
 ${saludo}
 
@@ -150,9 +150,9 @@ Registros liquidados: ${params.cantidadNegocios}
 Detalle:
 ${filasTexto}
 
-Puedes revisar el detalle completo en el portal de Financieramente.
+Puedes revisar el detalle completo en el portal de Money Hub.
 
-Este es un correo automático del sistema Financieramente.
+Este es un correo automático del sistema Money Hub.
 	`.trim()
 }
 

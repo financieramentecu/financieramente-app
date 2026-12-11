@@ -24,7 +24,7 @@ export function BrandLogo({ variant, className, priority = false }: BrandLogoPro
 	return (
 		<Image
 			src={BRAND_LOGO_SRC[variant]}
-			alt="Financieramente"
+			alt="Money Hub"
 			width={isMark ? 64 : 280}
 			height={isMark ? 64 : 48}
 			priority={priority}

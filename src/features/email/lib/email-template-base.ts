@@ -162,7 +162,7 @@ export interface EmailTemplateOptions {
 export function buildEmailTemplate(options: EmailTemplateOptions): string {
 	const {
 		title,
-		subtitle = 'Sistema Financieramente',
+		subtitle = 'Sistema Money Hub',
 		logoUrl,
 		content,
 		showLogoImage = true,
@@ -170,7 +170,7 @@ export function buildEmailTemplate(options: EmailTemplateOptions): string {
 
 	const logoHtml =
 		showLogoImage && logoUrl
-			? `<div class="logo-container"><img src="${logoUrl}" alt="Financieramente" class="logo" /></div>`
+			? `<div class="logo-container"><img src="${logoUrl}" alt="Money Hub" class="logo" /></div>`
 			: ''
 
 	return `<!DOCTYPE html>
@@ -191,8 +191,8 @@ export function buildEmailTemplate(options: EmailTemplateOptions): string {
 			${content}
 		</div>
 		<div class="footer">
-			<p>Este es un correo automático del sistema Financieramente.</p>
-			<p>© ${new Date().getFullYear()} Financieramente. Todos los derechos reservados.</p>
+			<p>Este es un correo automático del sistema Money Hub.</p>
+			<p>© ${new Date().getFullYear()} Money Hub. Todos los derechos reservados.</p>
 		</div>
 	</div>
 </body>

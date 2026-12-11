@@ -25,7 +25,7 @@ import {
 export class LeadAlreadyImportedFromGhlError extends LeadPersonGroupError {
 	constructor() {
 		super()
-		this.message = 'La oportunidad se gestiona localmente en Financieramente'
+		this.message = 'La oportunidad se gestiona localmente en Money Hub'
 	}
 }
 

@@ -22,7 +22,7 @@ const Header: React.FC<HeaderProps> = ({
 	<header>
 		<div className="storybook-header">
 			<div>
-				<span className="storybook-logo">Financieramente</span>
+				<span className="storybook-logo">Money Hub</span>
 			</div>
 			<div>
 				{user ? (

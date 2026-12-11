@@ -26,7 +26,7 @@ export function generateActivationHTML(
 	const content = `
 		<p class="greeting">Hola ${escapeHtml(params.userName)},</p>
 		<p class="message">
-			¡Excelentes noticias! Tu cuenta en el sistema Financieramente ha sido activada exitosamente.
+			¡Excelentes noticias! Tu cuenta en el sistema Money Hub ha sido activada exitosamente.
 			Ya puedes iniciar sesión y comenzar a utilizar todas las funcionalidades del sistema.
 		</p>
 
@@ -46,7 +46,7 @@ export function generateActivationHTML(
 
 	return buildEmailTemplate({
 		title: '✅ Tu cuenta ha sido activada',
-		subtitle: 'Sistema Financieramente',
+		subtitle: 'Sistema Money Hub',
 		logoUrl,
 		content,
 		showLogoImage: true,
@@ -63,11 +63,11 @@ export function generateActivationPlainText(
 
 	return `
 Tu cuenta ha sido activada
-Sistema Financieramente
+Sistema Money Hub
 
 Hola ${params.userName},
 
-¡Excelentes noticias! Tu cuenta en el sistema Financieramente ha sido activada exitosamente.
+¡Excelentes noticias! Tu cuenta en el sistema Money Hub ha sido activada exitosamente.
 Ya puedes iniciar sesión y comenzar a utilizar todas las funcionalidades del sistema.
 
 Rol asignado: ${params.roleName}
@@ -78,7 +78,7 @@ ${loginUrl}
 
 Si tienes alguna pregunta o necesitas ayuda, no dudes en contactar al equipo de soporte.
 
-Este es un correo automático del sistema Financieramente.
+Este es un correo automático del sistema Money Hub.
 	`.trim()
 }
 
@@ -99,7 +99,7 @@ export async function sendUserActivationEmail(
 
 		const result = await sendEmail({
 			to: params.userEmail,
-			subject: '✅ Tu cuenta ha sido activada - Financieramente',
+			subject: '✅ Tu cuenta ha sido activada - Money Hub',
 			html: htmlContent,
 			text: plainText,
 		})

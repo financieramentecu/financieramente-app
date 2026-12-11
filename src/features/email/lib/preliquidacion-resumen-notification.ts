@@ -93,7 +93,7 @@ export function buildResumenPreliquidacionHtml(
 
 	const html = buildEmailTemplate({
 		title: 'Resumen de pre-liquidación',
-		subtitle: 'Sistema Financieramente',
+		subtitle: 'Sistema Money Hub',
 		logoUrl,
 		content,
 		showLogoImage: true,
@@ -125,7 +125,7 @@ export function generateResumenPreliquidacionPlainText(
 
 	return `
 Resumen de pre-liquidación
-Sistema Financieramente
+Sistema Money Hub
 
 ${saludo}
 
@@ -134,7 +134,7 @@ Te enviamos el resumen de la pre-liquidación correspondiente al archivo ${param
 Negocios:
 ${filasTexto}
 
-Este es un correo automático del sistema Financieramente.
+Este es un correo automático del sistema Money Hub.
 	`.trim()
 }
 

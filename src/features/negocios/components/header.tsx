@@ -3,11 +3,11 @@ import Image from 'next/image'
 export function Header() {
 	return (
 		<div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
-			{/* Logo Financiera mente */}
+			{/* Logo Money Hub */}
 			<div className="flex items-center gap-3">
 				<Image
 					src="/brand/logo-on-light.svg"
-					alt="Financieramente"
+					alt="Money Hub"
 					width={180}
 					height={36}
 					className="h-8 w-auto"

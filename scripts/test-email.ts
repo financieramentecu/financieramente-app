@@ -90,7 +90,7 @@ async function verifyConfiguration(): Promise<boolean> {
 		console.log()
 		console.log('SENDGRID_API_KEY=SG.tu-api-key-aqui')
 		console.log('SENDGRID_FROM_EMAIL=tu-email-verificado@ejemplo.com')
-		console.log('SENDGRID_FROM_NAME=Financieramente Test')
+		console.log('SENDGRID_FROM_NAME=Money Hub Test')
 		console.log()
 		return false
 	}
@@ -100,7 +100,7 @@ async function sendTraditionalEmail(to: string): Promise<void> {
 	logHeader('📧 Enviando Email Tradicional')
 
 	try {
-		const textContent = `Este es un email de prueba del sistema Financieramente.
+		const textContent = `Este es un email de prueba del sistema Money Hub.
 
 Si recibes este mensaje, significa que la configuración de SendGrid está funcionando correctamente.
 
@@ -164,7 +164,7 @@ Detalles:
 <body>
 	<div class="header">
 		<h1>🧪 Email de Prueba</h1>
-		<p>Sistema Financieramente</p>
+		<p>Sistema Money Hub</p>
 	</div>
 	<div class="content">
 		<p><span class="badge">✅ Configuración Exitosa</span></p>
@@ -187,7 +187,7 @@ Detalles:
 	</div>
 	<div class="footer">
 		<p>Este es un email de prueba generado automáticamente.</p>
-		<p>Financieramente © ${new Date().getFullYear()}</p>
+		<p>Money Hub © ${new Date().getFullYear()}</p>
 	</div>
 </body>
 </html>
@@ -198,7 +198,7 @@ Detalles:
 
 		const result = await sendEmail({
 			to,
-			subject: '🧪 Email de Prueba - Financieramente',
+			subject: '🧪 Email de Prueba - Money Hub',
 			text: textContent,
 			html: htmlContent,
 		})
@@ -239,7 +239,7 @@ async function sendTemplatedEmail(
 			nombre: 'Usuario de Prueba',
 			mensaje: 'Este es un email de prueba con template dinámico',
 			fecha: new Date().toLocaleString('es-EC'),
-			empresa: 'Financieramente',
+			empresa: 'Money Hub',
 		}
 
 		logInfo(`Enviando email a: ${to}`)
@@ -281,7 +281,7 @@ async function sendTemplatedEmail(
 
 async function main() {
 	console.clear()
-	logHeader('🧪 Script de Prueba de Email - Financieramente')
+	logHeader('🧪 Script de Prueba de Email - Money Hub')
 
 	// Verificar configuración
 	const isConfigured = await verifyConfiguration()

@@ -187,7 +187,7 @@ async function importOpportunity(
 	}
 
 	if (existing && !existing.active)
-		return { review: 'La oportunidad está inactiva en Financieramente' }
+		return { review: 'La oportunidad está inactiva en Money Hub' }
 	if (
 		current?.ghlContactId &&
 		incomingContactId &&

@@ -44,13 +44,13 @@ export interface LoginViewProps {
 }
 
 const DEFAULT_BRAND: BrandContent = {
-	heading: 'Financiera',
-	highlight: 'mente',
-	footerLabel: 'Financiera mente',
+	heading: 'Money',
+	highlight: 'Hub',
+	footerLabel: 'Money Hub',
 	wordmarkSrc: '/brand/logo-on-light.svg',
-	wordmarkAlt: 'Financieramente',
+	wordmarkAlt: 'Money Hub',
 	footerLogoSrc: '/brand/logo-on-color.svg',
-	footerLogoAlt: 'Financieramente',
+	footerLogoAlt: 'Money Hub',
 	backgroundGraphicSrc: '/brand/isotipo-white.svg',
 	backgroundGraphicAlt: '',
 }
