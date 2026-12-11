@@ -18,12 +18,7 @@ export function AuthPageShell({ children }: AuthPageShellProps) {
 				footerLogoAlt="Money Hub"
 			/>
 			<div className="flex items-center justify-center px-6 py-12">
-				<AuthCard
-					title="Financiera"
-					highlight="mente"
-					logoSrc="/brand/logo-on-light.svg"
-					logoAlt="Money Hub"
-				>
+				<AuthCard logoSrc="/brand/logo-on-light.svg" logoAlt="Money Hub">
 					<div className="space-y-6">{children}</div>
 				</AuthCard>
 			</div>

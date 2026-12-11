@@ -56,6 +56,7 @@ export class SendGridConfig {
 	 * Obtiene el nombre de origen por defecto
 	 */
 	static getFromName(): string {
+		// Migración temporal hasta actualizar SENDGRID_FROM_NAME en QA y producción.
 		const fromName = process.env.SENDGRID_FROM_NAME
 		return fromName && fromName.trim().toLowerCase() !== 'financieramente'
 			? fromName

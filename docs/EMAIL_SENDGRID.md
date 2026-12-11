@@ -13,6 +13,8 @@ SENDGRID_FROM_NAME="Money Hub"
 SENDGRID_TEMPLATE_ID=d-7bddba2ac2ba49ff952c4c2c689d55b7
 ```
 
+Para completar la migración de marca, actualiza los secretos `SENDGRID_FROM_NAME_QA` y `SENDGRID_FROM_NAME_PROD` a `Money Hub` antes de desplegar cada entorno. Hasta entonces, la aplicación sustituye el valor anterior por `Money Hub`.
+
 ### Setup en SendGrid
 
 1. **Crear API Key**: https://app.sendgrid.com/settings/api_keys
