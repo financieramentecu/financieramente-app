@@ -37,6 +37,7 @@
 		"db:dev:up": "docker compose -f docker/docker-compose.dev.yml up -d --wait",
 		"db:dev:down": "docker compose -f docker/docker-compose.dev.yml down",
 		"db:dev:reset": "docker compose -f docker/docker-compose.dev.yml down -v",
+		"db:dev:restore": "bash scripts/db-restore-local.sh",
 		"prisma:generate": "prisma generate",
 		"prisma:migrate:dev": "prisma migrate dev",
 		"prisma:migrate:deploy": "prisma migrate deploy",

@@ -30,6 +30,18 @@ npm run prisma:seed:permissions
 
 `npm run prisma:seed` no lee `.env.local`; sin `--env-file` el seed omite el Super Admin.
 
+### Restaurar un backup de producción en local
+
+Descarga el `.dump` más reciente desde DigitalOcean (Spaces → bucket → `backups/db/`) y corre:
+
+```bash
+npm run db:dev:restore                          # toma el financieramente_*.dump más reciente de ~/Downloads
+npm run db:dev:restore -- ruta/al/archivo.dump  # o un archivo específico
+npm run db:dev:restore -- 'https://…/backups/db/financieramente_….dump'  # o la URL (enlace pre-firmado si el objeto es privado)
+```
+
+El script borra la base local, restaura el backup (`pg_restore --no-owner --no-acl`), aplica las migraciones que el backup aún no tiene y muestra conteos. Después de restaurar, los usuarios y claves son los de producción; para fijar una clave local usa `scripts/set-admin-password.ts`. El backup tiene datos reales de clientes: no lo compartas y bórralo cuando ya no lo necesites.
+
 ## Opción A: Neon para Desarrollo
 
 ### ¿Por qué Neon?
