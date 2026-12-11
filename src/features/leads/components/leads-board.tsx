@@ -186,7 +186,7 @@ export function LeadsBoard({
 			role="region"
 			aria-label="Tablero del pipeline"
 			tabIndex={0}
-			className="flex h-full min-h-0 flex-col gap-3 overflow-auto rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 [scrollbar-width:thin] [scrollbar-color:hsl(var(--muted-foreground))_hsl(var(--muted))]"
+			className="flex h-full min-h-0 flex-col gap-3 overflow-auto rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 [scrollbar-width:thin] [scrollbar-color:hsl(var(--muted-foreground))_hsl(var(--muted))] [&::-webkit-scrollbar]:size-3 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-muted-foreground/60 [&::-webkit-scrollbar-track]:bg-muted"
 			onKeyDown={(event) => {
 				if (event.target !== event.currentTarget) return
 				if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
