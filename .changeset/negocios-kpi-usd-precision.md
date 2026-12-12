@@ -1,5 +1,11 @@
 ---
-"financieramente-app": patch
+'financieramente-app': patch
 ---
 
-Conserva los centavos de USD en las tarjetas KPI de negocios.
+### Corregido
+
+- Conserva los centavos de USD en las tarjetas KPI de negocios.
+
+### Técnico
+
+- `CoachKpiCard` keeps the standard USD fraction digits; COP stays rounded to whole pesos.
