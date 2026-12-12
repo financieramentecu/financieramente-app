@@ -62,7 +62,7 @@ export function CoachKpiCard({
 		new Intl.NumberFormat('es-CO', {
 			style: 'currency',
 			currency,
-			maximumFractionDigits: 0,
+			maximumFractionDigits: currency === 'COP' ? 0 : undefined,
 		}).format(typeof val === 'number' && isFinite(val) ? val : 0)
 
 	return (
