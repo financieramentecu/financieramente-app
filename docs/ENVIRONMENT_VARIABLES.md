@@ -367,7 +367,7 @@ Antes de proceder con la implementación, verifica que tienes:
 | ---------------------- | ------------------------------- | ------------------------------------ | ------------------------------------- |
 | `SENDGRID_API_KEY`     | API Key de SendGrid             | `SG.xxxxxxxxx...`                    | ✅ Sí                                 |
 | `SENDGRID_FROM_EMAIL`  | Email verificado como remitente | `noreply@financieramente.com`        | ✅ Sí                                 |
-| `SENDGRID_FROM_NAME`   | Nombre del remitente            | `Money Hub`                         | ❌ No (default: "Money Hub")    |
+| `SENDGRID_FROM_NAME`   | Nombre del remitente            | `Money Hub`                          | ❌ No (default: "Money Hub")          |
 | `SENDGRID_TEMPLATE_ID` | ID del template por defecto     | `d-7bddba2ac2ba49ff952c4c2c689d55b7` | ❌ No (puede pasarse en cada request) |
 
 ### Configurar en Desarrollo Local
