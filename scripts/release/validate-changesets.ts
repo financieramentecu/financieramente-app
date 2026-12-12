@@ -1,19 +1,15 @@
 /**
- * CI check: every pending changeset must parse exactly as `release:version`
- * parses it, so a malformed body fails in its pull request instead of at
- * release time.
- *
- * Usage:
- *   npm run release:check
+ * Finds pending changesets that `release:version` would reject. The CLI lives
+ * in check-changesets.ts so importing this module never runs anything.
  */
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
-import { pathToFileURL } from 'node:url'
 import { isPendingChangesetFile, parseChangeset } from './changelog-entry'
 
-const CHANGESET_DIR = path.join(process.cwd(), '.changeset')
-
 export function findChangesetErrors(changesetDir: string): string[] {
+	if (!existsSync(changesetDir)) {
+		return [`the changeset directory does not exist: ${changesetDir}`]
+	}
 	return readdirSync(changesetDir)
 		.filter(isPendingChangesetFile)
 		.sort()
@@ -29,20 +25,3 @@ export function findChangesetErrors(changesetDir: string): string[] {
 			}
 		})
 }
-
-function main(): void {
-	const errors = findChangesetErrors(CHANGESET_DIR)
-	if (errors.length > 0) {
-		console.error(
-			'\n✖ Invalid changesets (npm run release:version would fail):\n'
-		)
-		for (const error of errors) console.error(`  - ${error}`)
-		console.error(
-			'\nUse only "### Agregado", "### Mejorado", "### Corregido" or "### Técnico" headings with "- " bullets. See .changeset/README.md.\n'
-		)
-		process.exit(1)
-	}
-	console.log('✓ All pending changesets use the release format.')
-}
-
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) main()

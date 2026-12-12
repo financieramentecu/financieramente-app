@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -18,7 +19,6 @@ describe('findChangesetErrors', () => {
 
 	beforeEach(() => {
 		dir = mkdtempSync(path.join(tmpdir(), 'changesets-'))
-		mkdirSync(dir, { recursive: true })
 	})
 
 	afterEach(() => {
@@ -58,5 +58,63 @@ describe('findChangesetErrors', () => {
 		expect(errors).toHaveLength(1)
 		expect(errors[0]).toContain('loose-bullet.md')
 		expect(errors[0]).toContain('not under an allowed ### heading')
+	})
+
+	it('reports a missing changeset directory instead of throwing', () => {
+		expect(findChangesetErrors(path.join(dir, 'missing'))).toEqual([
+			`the changeset directory does not exist: ${path.join(dir, 'missing')}`,
+		])
+	})
+})
+
+describe('release:check CLI', () => {
+	const cli = path.resolve(__dirname, 'check-changesets.ts')
+	const tsx = path.resolve(__dirname, '../../node_modules/.bin/tsx')
+	let root: string
+
+	beforeEach(() => {
+		root = mkdtempSync(path.join(tmpdir(), 'release-check-'))
+		mkdirSync(path.join(root, '.changeset'))
+	})
+
+	afterEach(() => {
+		rmSync(root, { recursive: true, force: true })
+	})
+
+	function run(): { status: number; output: string } {
+		try {
+			const output = execFileSync(tsx, [cli], {
+				cwd: root,
+				encoding: 'utf8',
+				stdio: 'pipe',
+			})
+			return { status: 0, output }
+		} catch (error) {
+			const failure = error as { status: number; stderr: string }
+			return { status: failure.status, output: failure.stderr }
+		}
+	}
+
+	it('exits 1 and names the file when a changeset is invalid', () => {
+		writeFileSync(
+			path.join(root, '.changeset', 'bad.md'),
+			'---\n"financieramente-app": patch\n---\n\nPlain text.\n'
+		)
+
+		const result = run()
+
+		expect(result.status).toBe(1)
+		expect(result.output).toContain('bad.md')
+	})
+
+	it('exits 0 when every changeset is valid', () => {
+		writeFileSync(path.join(root, '.changeset', 'good.md'), VALID)
+
+		const result = run()
+
+		expect(result.status).toBe(0)
+		expect(result.output).toContain(
+			'All pending changesets use the release format'
+		)
 	})
 })

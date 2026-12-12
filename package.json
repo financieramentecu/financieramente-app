@@ -60,7 +60,7 @@
 		"changeset": "changeset",
 		"changeset:status": "changeset status --since=origin/develop",
 		"release:version": "tsx scripts/release/consolidate-changelog.ts",
-		"release:check": "tsx scripts/release/validate-changesets.ts"
+		"release:check": "tsx scripts/release/check-changesets.ts"
 	},
 	"dependencies": {
 		"@aws-sdk/client-s3": "^3.1047.0",
