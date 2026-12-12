@@ -21,6 +21,7 @@ import {
 	buildChangelogEntry,
 	formatBogotaDate,
 	insertChangelogEntry,
+	isPendingChangesetFile,
 	mergeChangesetSections,
 	parseChangeset,
 	type ParsedChangeset,
@@ -52,9 +53,7 @@ function readPendingChangesets(): ParsedChangeset[] {
 		fail('the .changeset directory does not exist')
 
 	const fileNames = readdirSync(CHANGESET_DIR)
-		.filter(
-			(name) => name.endsWith('.md') && name.toLowerCase() !== 'readme.md'
-		)
+		.filter(isPendingChangesetFile)
 		.sort()
 
 	if (fileNames.length === 0) fail('no pending changesets found in .changeset/')

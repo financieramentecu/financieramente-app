@@ -26,6 +26,9 @@ lines of a multi-line bullet). Omit sections you do not need. Anything else make
 - `### Agregado`, `### Mejorado`, `### Corregido`: user-facing, written in Spanish.
 - `### Técnico`: technical details, written in English.
 
+Check your changeset locally with `npm run release:check`. CI runs the same check in the
+`🦋 Changeset Required` job, so a malformed body fails in the pull request.
+
 ## Example
 
 ```md

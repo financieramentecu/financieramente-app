@@ -10,3 +10,4 @@
 - Add `scripts/db-restore-local.sh` (`npm run db:dev:restore`) to restore a production `pg_dump -Fc` backup into the local database from a file, the newest `~/Downloads/financieramente_*.dump`, or a pre-signed Spaces URL.
 - Add `scripts/dev-local-admin.ts` (`npm run db:dev:admin`) to promote a user to ADMIN with password login on the local database only; the restore script runs it automatically.
 - Restore into a staging database and replace the local database only after the restore and migrations succeed; add `npm run test:db-restore` to verify a truncated backup leaves it intact.
+- Add `npm run release:check` (`scripts/release/validate-changesets.ts`) and run it in the CI changeset job, so a changeset that `release:version` would reject fails in its pull request.
