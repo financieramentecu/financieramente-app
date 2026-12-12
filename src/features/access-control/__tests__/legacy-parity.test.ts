@@ -72,6 +72,7 @@ const HOLDERS: Readonly<Record<string, readonly UserRole[]>> = {
 	'configuracion.catalogos': [ADMIN],
 	'configuracion.catalogos_origen': [ADMIN, ASISTENTE],
 	'configuracion.productos': [ADMIN, ASISTENTE],
+	'configuracion.tokens_mcp': [ADMIN],
 	'configuracion.tipos_documento': [ADMIN],
 	'configuracion.distribucion': [ADMIN],
 	'configuracion.distribucion_defecto': [ADMIN, ASISTENTE],

@@ -12,7 +12,7 @@ import { join, relative } from 'node:path'
 const SRC_ROOT = join(process.cwd(), 'src')
 
 const GUARD_PATTERN =
-	/\b(requireWriteAccess|requireRole|requireAuth|requireActionPermission)\s*\(|\bawait\s+auth\s*\(\s*\)/
+	/\b(requireWriteAccess|requireRole|requireAuth|requireActionPermission|requireMcpTokenAdmin)\s*\(|\bawait\s+auth\s*\(\s*\)/
 
 /** Files knowingly exempt from the guard scan. Empty by design. */
 const GUARD_ALLOWLIST: Readonly<Record<string, string>> = {}
@@ -21,6 +21,7 @@ const GUARD_ALLOWLIST: Readonly<Record<string, string>> = {}
 const EXPECTED_SERVER_ACTION_FILES = [
 	'src/features/calculadora/actions/calculate-commission.ts',
 	'src/features/calculadora/actions/get-product-distribution.ts',
+	'src/features/leads/mcp/crm-mcp-token.actions.ts',
 	'src/features/liquidaciones/actions/liquidacion.actions.ts',
 	'src/features/negocios/actions/check-business-creation.ts',
 	'src/features/negocios/actions/create-business.ts',
@@ -35,6 +36,7 @@ const EXPECTED_SERVER_ACTION_FILES = [
 const ROLE_RESTRICTED_FILES = [
 	'src/features/calculadora/actions/calculate-commission.ts',
 	'src/features/calculadora/actions/get-product-distribution.ts',
+	'src/features/leads/mcp/crm-mcp-token.actions.ts',
 	'src/features/liquidaciones/actions/liquidacion.actions.ts',
 	'src/features/negocios/actions/check-business-creation.ts',
 	'src/features/negocios/actions/create-business.ts',
@@ -83,7 +85,7 @@ describe("'use server' guard inventory", () => {
 		(file) => {
 			const source = readFileSync(join(process.cwd(), file), 'utf8')
 			expect(source).toMatch(
-				/requireWriteAccess\s*\(|requireActionPermission\s*\(|requireRole\s*\(|hasPermission\s*\(|roleCan\s*\(/
+				/requireWriteAccess\s*\(|requireActionPermission\s*\(|requireRole\s*\(|hasPermission\s*\(|roleCan\s*\(|requireMcpTokenAdmin\s*\(/
 			)
 		}
 	)

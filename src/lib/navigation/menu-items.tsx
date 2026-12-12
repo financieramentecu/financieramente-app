@@ -22,6 +22,7 @@ import {
 	ShieldCheck,
 	Handshake,
 	IdCard,
+	KeyRound,
 } from 'lucide-react'
 
 /**
@@ -145,6 +146,11 @@ export const ALL_MENU_ITEMS: MenuItem[] = [
 		url: '/dashboard/admin/companies',
 		icon: <Settings className="h-4 w-4" />,
 		subItems: [
+			{
+				title: 'Tokens del MCP',
+				url: '/dashboard/admin/mcp-tokens',
+				icon: <KeyRound className="h-4 w-4" />,
+			},
 			{
 				title: 'Compañias',
 				url: '/dashboard/admin/companies',

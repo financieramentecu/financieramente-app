@@ -405,10 +405,7 @@ describe('Leads full flow: webhook create -> board visibility -> conversion, wit
 				outcomeStatus: 'OPEN',
 				active: true,
 			} as never)
-			vi.mocked(prisma.lead.update).mockResolvedValueOnce({
-				idLead: 500,
-				active: false,
-			} as never)
+			vi.mocked(prisma.lead.updateMany).mockResolvedValueOnce({ count: 1 })
 
 			const deleteResult = await deleteLead(500)
 			expect(deleteResult.data).toEqual({ idLead: 500 })

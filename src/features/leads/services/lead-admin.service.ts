@@ -19,9 +19,15 @@ export interface AuditContext {
  */
 export async function deleteLead(
 	idLead: number,
-	auditContext: AuditContext = {}
+	auditContext: AuditContext = {},
+	ownerId?: number
 ): Promise<ApiResponse<{ idLead: number }> & { notFound?: boolean }> {
-	const lead = await prisma.lead.findUnique({ where: { idLead } })
+	const lead = await prisma.lead.findUnique({
+		where: {
+			idLead,
+			...(ownerId === undefined ? {} : { idUser: ownerId, active: true }),
+		},
+	})
 
 	if (!lead) {
 		return { data: null, error: 'Lead no encontrado', notFound: true }
@@ -34,10 +40,18 @@ export async function deleteLead(
 		}
 	}
 
-	await prisma.lead.update({
-		where: { idLead },
+	const result = await prisma.lead.updateMany({
+		where: {
+			idLead,
+			idBusiness: null,
+			outcomeStatus: 'OPEN',
+			...(ownerId === undefined ? {} : { idUser: ownerId, active: true }),
+		},
 		data: { active: false },
 	})
+
+	if (result.count !== 1)
+		return { data: null, error: 'Este lead no se puede eliminar' }
 
 	await logAuditEvent({
 		userId: auditContext.userId,
