@@ -9,7 +9,9 @@
 #   bash scripts/db-restore-local.sh https://<bucket>.nyc3.digitaloceanspaces.com/backups/db/<file>.dump
 #   bash scripts/db-restore-local.sh --yes [file]    # skip the confirmation prompt
 #
-# It only ever touches the local container below; it wipes its data first.
+# It only ever touches the local container below. The backup is restored and
+# migrated in a staging database first; the local database is replaced only
+# when both steps succeed, so a truncated or broken backup leaves it intact.
 
 set -euo pipefail
 
@@ -17,7 +19,9 @@ CONTAINER_NAME="financieramente-postgres-dev"
 COMPOSE_FILE="docker/docker-compose.dev.yml"
 DB_USER="financieramente"
 DB_NAME="financieramente_dev"
+STAGING_DB="${DB_NAME}_restore"
 LOCAL_URL="postgresql://${DB_USER}:${DB_USER}@localhost:5432/${DB_NAME}"
+STAGING_URL="postgresql://${DB_USER}:${DB_USER}@localhost:5432/${STAGING_DB}"
 DOWNLOADS_DIR="$HOME/Downloads"
 
 RED='\033[0;31m'
@@ -49,9 +53,18 @@ done
 cd "$(dirname "$0")/.."
 
 DOWNLOADED_FILE=""
+STAGING_CREATED=false
+# Runs SQL against the maintenance database, so it works while the target
+# databases are being dropped or renamed.
+admin_sql() {
+	docker exec "$CONTAINER_NAME" psql -U "$DB_USER" -d postgres -v ON_ERROR_STOP=1 -qAtc "$1"
+}
 cleanup() {
 	if [ -n "$DOWNLOADED_FILE" ] && [ -f "$DOWNLOADED_FILE" ]; then
 		rm -f "$DOWNLOADED_FILE"
+	fi
+	if [ "$STAGING_CREATED" = true ]; then
+		admin_sql "DROP DATABASE IF EXISTS ${STAGING_DB} WITH (FORCE);" >/dev/null 2>&1 || true
 	fi
 }
 trap cleanup EXIT
@@ -90,25 +103,49 @@ fi
 [ "$(head -c 5 "$DUMP_FILE")" = "PGDMP" ] || fail "Not a pg_dump custom-format file (-Fc): $DUMP_FILE"
 
 echo -e "${YELLOW}Backup:${NC} $DUMP_FILE ($(du -h "$DUMP_FILE" | cut -f1))"
-echo -e "${YELLOW}This DELETES all data in the local database '${DB_NAME}' (container ${CONTAINER_NAME}).${NC}"
+echo -e "${YELLOW}This REPLACES all data in the local database '${DB_NAME}' (container ${CONTAINER_NAME}) once the restore succeeds.${NC}"
 if [ "$ASSUME_YES" != true ]; then
 	read -r -p "Continue? [y/N] " answer
 	[[ "$answer" =~ ^[yYsS]$ ]] || fail "Cancelled."
 fi
 
-info "Recreating local database..."
-docker compose -f "$COMPOSE_FILE" down -v >/dev/null 2>&1
 docker compose -f "$COMPOSE_FILE" up -d --wait >/dev/null 2>&1 || fail "Could not start ${CONTAINER_NAME}."
-ok "Empty database ready."
 
-info "Restoring backup (this can take a few minutes)..."
+info "Creating staging database ${STAGING_DB}..."
+admin_sql "DROP DATABASE IF EXISTS ${STAGING_DB} WITH (FORCE);"
+admin_sql "CREATE DATABASE ${STAGING_DB};"
+STAGING_CREATED=true
+
+info "Restoring backup into staging (this can take a few minutes)..."
 docker exec -i "$CONTAINER_NAME" \
-	pg_restore -U "$DB_USER" -d "$DB_NAME" --no-owner --no-acl --exit-on-error \
-	<"$DUMP_FILE" || fail "pg_restore failed."
-ok "Backup restored."
+	pg_restore -U "$DB_USER" -d "$STAGING_DB" --no-owner --no-acl --exit-on-error \
+	<"$DUMP_FILE" || fail "pg_restore failed. The local database '${DB_NAME}' was not changed."
+ok "Backup restored into staging."
 
-info "Applying migrations newer than the backup..."
-DATABASE_URL="$LOCAL_URL" DIRECT_URL="$LOCAL_URL" npx prisma migrate deploy 2>&1 | tail -1
+info "Applying migrations newer than the backup (staging)..."
+if ! MIGRATE_OUTPUT="$(DATABASE_URL="$STAGING_URL" DIRECT_URL="$STAGING_URL" npx prisma migrate deploy 2>&1)"; then
+	echo "$MIGRATE_OUTPUT" | tail -15 >&2
+	fail "prisma migrate deploy failed. The local database '${DB_NAME}' was not changed."
+fi
+echo "$MIGRATE_OUTPUT" | tail -1
+
+info "Replacing local database with the restored copy..."
+# Rename the current database aside first so it is never dropped before the
+# restored copy has taken its name. Open connections (npm run dev) are closed.
+PREVIOUS_DB="${DB_NAME}_previous"
+admin_sql "DROP DATABASE IF EXISTS ${PREVIOUS_DB} WITH (FORCE);"
+if [ "$(admin_sql "SELECT 1 FROM pg_database WHERE datname = '${DB_NAME}';")" = "1" ]; then
+	admin_sql "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '${DB_NAME}';" >/dev/null
+	admin_sql "ALTER DATABASE ${DB_NAME} RENAME TO ${PREVIOUS_DB};" ||
+		fail "Could not swap databases (is something still connected?). The local database '${DB_NAME}' was not changed."
+fi
+if ! admin_sql "ALTER DATABASE ${STAGING_DB} RENAME TO ${DB_NAME};"; then
+	admin_sql "ALTER DATABASE ${PREVIOUS_DB} RENAME TO ${DB_NAME};" >/dev/null 2>&1 || true
+	fail "Could not swap databases. The local database '${DB_NAME}' was restored to its previous state."
+fi
+STAGING_CREATED=false
+admin_sql "DROP DATABASE IF EXISTS ${PREVIOUS_DB} WITH (FORCE);"
+ok "Local database replaced."
 
 info "Enabling local admin login..."
 DATABASE_URL="$LOCAL_URL" npx tsx scripts/dev-local-admin.ts ||

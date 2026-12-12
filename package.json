@@ -39,6 +39,7 @@
 		"db:dev:reset": "docker compose -f docker/docker-compose.dev.yml down -v",
 		"db:dev:restore": "bash scripts/db-restore-local.sh",
 		"db:dev:admin": "tsx scripts/dev-local-admin.ts",
+		"test:db-restore": "bash scripts/__tests__/db-restore-local.test.sh",
 		"prisma:generate": "prisma generate",
 		"prisma:migrate:dev": "prisma migrate dev",
 		"prisma:migrate:deploy": "prisma migrate deploy",
