@@ -51,7 +51,6 @@ export async function POST(request: NextRequest) {
 		return NextResponse.json(
 			{
 				error: 'Error al liquidar archivo',
-				details: error instanceof Error ? error.message : 'Error desconocido',
 			},
 			{ status: 500 }
 		)

@@ -79,7 +79,6 @@ export async function POST(
 			{
 				data: null,
 				error: 'Error al liquidar registros',
-				details: error instanceof Error ? error.message : 'Error desconocido',
 			},
 			{ status: 500 }
 		)

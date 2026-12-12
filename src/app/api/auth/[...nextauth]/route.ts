@@ -24,9 +24,7 @@ async function handleAuthRequest(
 		}
 		// Para otros errores, devolver respuesta JSON válida
 		return NextResponse.json(
-			{
-				error: error instanceof Error ? error.message : 'Error desconocido en autenticación',
-			},
+			{ error: 'Error interno en autenticación' },
 			{ status: 500 }
 		)
 	}

@@ -90,9 +90,7 @@ export async function POST(
 		return NextResponse.json(
 			{
 				data: null,
-				error: `Error al notificar archivo: ${
-					error instanceof Error ? error.message : 'Error desconocido'
-				}`,
+				error: 'Error al notificar archivo',
 			},
 			{ status: 500 }
 		)

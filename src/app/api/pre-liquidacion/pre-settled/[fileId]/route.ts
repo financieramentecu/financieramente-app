@@ -54,7 +54,6 @@ export async function GET(
 			{
 				data: null,
 				error: 'Error al obtener comisiones pre-liquidadas',
-				details: error instanceof Error ? error.message : 'Error desconocido',
 			},
 			{ status: 500 }
 		)

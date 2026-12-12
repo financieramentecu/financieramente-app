@@ -86,7 +86,6 @@ export async function POST(request: Request) {
 		return NextResponse.json(
 			{
 				error: 'Error al crear moneda',
-				details: error instanceof Error ? error.message : undefined,
 			},
 			{ status: 500 }
 		)

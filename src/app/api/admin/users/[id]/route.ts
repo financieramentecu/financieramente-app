@@ -168,7 +168,6 @@ export async function GET(
 			{
 				success: false,
 				error: 'Error al obtener usuario',
-				details: error instanceof Error ? error.message : 'Error desconocido',
 			},
 			{ status: 500 }
 		)
@@ -607,7 +606,6 @@ export async function PUT(
 			{
 				success: false,
 				error: 'Error al actualizar usuario',
-				details: error instanceof Error ? error.message : 'Error desconocido',
 			},
 			{ status: 500 }
 		)

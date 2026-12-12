@@ -50,10 +50,11 @@ export async function GET() {
 			environment: process.env.NODE_ENV,
 		})
 	} catch (error) {
+		console.error('Error en /api/email/test-email (config):', error)
 		return NextResponse.json(
 			{
 				configured: false,
-				error: error instanceof Error ? error.message : 'Error desconocido',
+				error: 'Error al verificar la configuración de correo',
 			},
 			{ status: 500 }
 		)
@@ -288,7 +289,6 @@ Detalles:
 			{
 				success: false,
 				error: 'Error interno del servidor',
-				details: error instanceof Error ? error.message : 'Error desconocido',
 			},
 			{ status: 500 }
 		)

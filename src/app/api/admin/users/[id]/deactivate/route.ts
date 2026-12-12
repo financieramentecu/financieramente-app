@@ -106,7 +106,6 @@ export async function POST(
 			{
 				success: false,
 				error: 'Error al desactivar usuario',
-				details: error instanceof Error ? error.message : 'Error desconocido',
 			},
 			{ status: 500 }
 		)

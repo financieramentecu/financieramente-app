@@ -185,7 +185,6 @@ export async function POST(
 			{
 				success: false,
 				error: 'Error al activar usuario',
-				details: error instanceof Error ? error.message : 'Error desconocido',
 			},
 			{ status: 500 }
 		)

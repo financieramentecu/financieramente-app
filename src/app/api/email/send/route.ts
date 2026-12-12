@@ -152,7 +152,6 @@ export async function POST(request: Request) {
 			{
 				success: false,
 				error: 'Error interno del servidor',
-				details: error instanceof Error ? error.message : 'Error desconocido',
 			},
 			{ status: 500 }
 		)

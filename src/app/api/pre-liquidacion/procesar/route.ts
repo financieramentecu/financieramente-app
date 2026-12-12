@@ -87,7 +87,6 @@ export async function POST(request: NextRequest) {
 		return NextResponse.json(
 			{
 				error: 'Error al procesar pre-liquidación',
-				details: error instanceof Error ? error.message : 'Error desconocido',
 			},
 			{ status: 500 }
 		)
