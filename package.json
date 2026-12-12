@@ -34,6 +34,12 @@
 		"build-storybook": "storybook build",
 		"chromatic": "npx chromatic --project-token=${CHROMATIC_PROJECT_TOKEN}",
 		"chromatic:ci": "npx chromatic --exit-zero-on-changes --auto-accept-changes",
+		"db:dev:up": "docker compose -f docker/docker-compose.dev.yml up -d --wait",
+		"db:dev:down": "docker compose -f docker/docker-compose.dev.yml down",
+		"db:dev:reset": "docker compose -f docker/docker-compose.dev.yml down -v",
+		"db:dev:restore": "bash scripts/db-restore-local.sh",
+		"db:dev:admin": "tsx scripts/dev-local-admin.ts",
+		"test:db-restore": "bash scripts/__tests__/db-restore-local.test.sh",
 		"prisma:generate": "prisma generate",
 		"prisma:migrate:dev": "prisma migrate dev",
 		"prisma:migrate:deploy": "prisma migrate deploy",
@@ -53,7 +59,8 @@
 		"prepare": "husky",
 		"changeset": "changeset",
 		"changeset:status": "changeset status --since=origin/develop",
-		"release:version": "tsx scripts/release/consolidate-changelog.ts"
+		"release:version": "tsx scripts/release/consolidate-changelog.ts",
+		"release:check": "tsx scripts/release/check-changesets.ts"
 	},
 	"dependencies": {
 		"@aws-sdk/client-s3": "^3.1047.0",

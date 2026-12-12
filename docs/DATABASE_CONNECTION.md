@@ -2,7 +2,47 @@
 
 Esta guía explica las diferentes opciones para conectarte a las bases de datos desde tu entorno de desarrollo local.
 
-## Opción A: Neon para Desarrollo (Recomendado) ⭐
+## Postgres local con Docker (recomendado)
+
+Base de datos solo en tu máquina, con la misma imagen que QA y prod (`postgres:15-alpine`). La app sigue corriendo nativa con `npm run dev`. Las migraciones que pruebes aquí no afectan a nadie más.
+
+```bash
+npm run db:dev:up      # levanta Postgres en 127.0.0.1:5432 y espera a que esté listo
+npm run db:dev:down    # lo apaga (conserva los datos)
+npm run db:dev:reset   # lo apaga y borra todos los datos locales
+```
+
+En `.env.local` usa la misma URL para las dos variables (en local no hay pooler):
+
+```bash
+DATABASE_URL="postgresql://financieramente:financieramente@localhost:5432/financieramente_dev"
+DIRECT_URL="postgresql://financieramente:financieramente@localhost:5432/financieramente_dev"
+```
+
+Primera vez (o después de `db:dev:reset`):
+
+```bash
+npm run db:dev:up
+npx prisma migrate deploy
+npx tsx --env-file=.env.local prisma/seed.ts   # carga SUPER_ADMIN_PASSWORD para crear admin@financieramentecu.com
+npm run prisma:seed:permissions
+```
+
+`npm run prisma:seed` no lee `.env.local`; sin `--env-file` el seed omite el Super Admin.
+
+### Restaurar un backup de producción en local
+
+Descarga el `.dump` más reciente desde DigitalOcean (Spaces → bucket → `backups/db/`) y corre:
+
+```bash
+npm run db:dev:restore                          # toma el financieramente_*.dump más reciente de ~/Downloads
+npm run db:dev:restore -- ruta/al/archivo.dump  # o un archivo específico
+npm run db:dev:restore -- 'https://…/backups/db/financieramente_….dump'  # o la URL (enlace pre-firmado si el objeto es privado)
+```
+
+El script restaura el backup (`pg_restore --no-owner --no-acl`) y aplica las migraciones que aún no tiene en una base temporal (`financieramente_dev_restore`); solo si ambos pasos terminan bien reemplaza tu base local. Si el backup está truncado o algo falla, tu base local queda intacta. `npm run test:db-restore` comprueba ese comportamiento contra el contenedor local. Al final, el script deja `admin@financieramentecu.com` como ADMIN con login por contraseña usando `SUPER_ADMIN_PASSWORD` de `.env.local` (en producción ese usuario puede tener otro rol o ser solo SSO). Para repetirlo o usar otro usuario: `npm run db:dev:admin -- <email> <clave>`; solo funciona contra la base local. El resto de usuarios y claves son los de producción. El backup tiene datos reales de clientes: no lo compartas y bórralo cuando ya no lo necesites.
+
+## Opción A: Neon para Desarrollo
 
 ### ¿Por qué Neon?
 

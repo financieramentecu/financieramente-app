@@ -74,6 +74,11 @@ function declaresReleases(frontmatter: string): boolean {
 	return frontmatter.split('\n').some((line) => line.trim().length > 0)
 }
 
+/** A pending changeset is any `.changeset/*.md` file except the README. */
+export function isPendingChangesetFile(fileName: string): boolean {
+	return fileName.endsWith('.md') && fileName.toLowerCase() !== 'readme.md'
+}
+
 export function parseChangeset(
 	fileName: string,
 	content: string

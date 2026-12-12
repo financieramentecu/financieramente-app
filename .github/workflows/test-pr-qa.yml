@@ -37,6 +37,11 @@ jobs:
           # Fails when any file changed since origin/develop but no .changeset/*.md was added or modified.
           # Add one with `npx changeset`, or apply the `no-changeset` label for docs-only/CI-only PRs.
           npx changeset status --since=origin/develop
+      - name: Validate changeset format
+        run: |
+          # Parses every pending .changeset/*.md exactly like `npm run release:version`,
+          # so a body without the allowed ### headings fails here instead of at release time.
+          npm run release:check
 
   lint:
     name: 🔍 Lint Code
