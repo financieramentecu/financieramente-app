@@ -246,7 +246,7 @@ describe('upsertLeadFromCrm', () => {
 		)
 
 		await expect(upsertLeadFromCrm({ externalCrmId: 'crm-1', statusKey: '__unmapped__' })).rejects.toThrow(
-			'La oportunidad se gestiona localmente en Financieramente'
+			'La oportunidad se gestiona localmente en Money Hub'
 		)
 		expect(prisma.lead.upsert).not.toHaveBeenCalled()
 	})
@@ -255,7 +255,7 @@ describe('upsertLeadFromCrm', () => {
 		vi.mocked(prisma.lead.findFirst).mockResolvedValueOnce({ ghlOpportunityId: 'ghl-1' } as never)
 
 		await expect(upsertLeadFromCrm({ externalCrmId: 'ghl-contact-contact-1', statusKey: '__unmapped__' })).rejects.toThrow(
-			'La oportunidad se gestiona localmente en Financieramente'
+			'La oportunidad se gestiona localmente en Money Hub'
 		)
 		expect(prisma.lead.upsert).not.toHaveBeenCalled()
 	})

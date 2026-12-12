@@ -15,7 +15,7 @@ const ColorPaletteDemo = () => {
 		<div className="space-y-8 p-6">
 			<div>
 				<h2 className="text-2xl font-bold mb-4">
-					Paleta de Colores Financieramente
+					Paleta de Colores Money Hub
 				</h2>
 				<p className="text-muted-foreground mb-6">
 					Colores corporativos implementados en el sistema de temas.
@@ -98,7 +98,7 @@ const meta: Meta<typeof ColorPaletteDemo> = {
 		docs: {
 			description: {
 				component:
-					'Paleta completa de colores del sistema Financieramente con ejemplos de uso.',
+					'Paleta completa de colores del sistema Money Hub con ejemplos de uso.',
 			},
 		},
 	},

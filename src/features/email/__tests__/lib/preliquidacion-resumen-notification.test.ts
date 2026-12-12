@@ -49,7 +49,7 @@ describe('preliquidacion-resumen-notification', () => {
             expect(html).toContain('Negocio')
             expect(html).toContain('Valor comisión')
             expect(html).toContain('Categoría')
-            expect(html).toContain('Financieramente')
+            expect(html).toContain('Money Hub')
         })
 
         it('escapa HTML en nombres para evitar XSS', () => {

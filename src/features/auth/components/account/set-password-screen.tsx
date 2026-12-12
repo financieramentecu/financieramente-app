@@ -24,7 +24,7 @@ const COPY = {
 	activate: {
 		endpoint: 'activate',
 		title: 'Activa tu cuenta',
-		description: 'Crea tu contraseña para empezar a usar Financieramente.',
+		description: 'Crea tu contraseña para empezar a usar Money Hub.',
 		submit: 'Activar cuenta',
 		submitting: 'Activando...',
 		successTitle: 'Cuenta activada',

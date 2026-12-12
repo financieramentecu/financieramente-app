@@ -98,7 +98,7 @@ export function generateNotificationHTML(
 
 	return buildEmailTemplate({
 		title: '🔔 Nuevo Usuario Registrado',
-		subtitle: 'Sistema Financieramente',
+		subtitle: 'Sistema Money Hub',
 		logoUrl,
 		content,
 		showLogoImage: true,
@@ -128,7 +128,7 @@ export function generateNotificationPlainText(
 
 	return `
 Nuevo Usuario Requiere Activación
-Sistema Financieramente
+Sistema Money Hub
 
 Hola ${adminDisplayName},
 
@@ -143,7 +143,7 @@ Información del Usuario:
 Para activar el usuario, visita:
 ${userUrl}
 
-Este es un correo automático del sistema Financieramente.
+Este es un correo automático del sistema Money Hub.
 	`.trim()
 }
 

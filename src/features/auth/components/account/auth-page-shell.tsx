@@ -11,19 +11,14 @@ export function AuthPageShell({ children }: AuthPageShellProps) {
 	return (
 		<section className="grid min-h-screen bg-background text-foreground md:grid-cols-2">
 			<BrandPanel
-				footer="Financiera mente"
+				footer="Money Hub"
 				graphicSrc="/brand/isotipo-white.svg"
 				graphicAlt=""
 				footerLogoSrc="/brand/logo-on-color.svg"
-				footerLogoAlt="Financieramente"
+				footerLogoAlt="Money Hub"
 			/>
 			<div className="flex items-center justify-center px-6 py-12">
-				<AuthCard
-					title="Financiera"
-					highlight="mente"
-					logoSrc="/brand/logo-on-light.svg"
-					logoAlt="Financieramente"
-				>
+				<AuthCard logoSrc="/brand/logo-on-light.svg" logoAlt="Money Hub">
 					<div className="space-y-6">{children}</div>
 				</AuthCard>
 			</div>

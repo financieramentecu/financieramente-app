@@ -24,7 +24,7 @@ async function main() {
 		recipient = args[toIndex + 1]
 	}
 
-	console.log(`\n--- Test de Notificaciones Financieramente ---`)
+	console.log(`\n--- Test de Notificaciones Money Hub ---`)
 	console.log(`📧 Destinatario: ${recipient}`)
 	console.log(`🛠️  Tipo: ${type}\n`)
 
