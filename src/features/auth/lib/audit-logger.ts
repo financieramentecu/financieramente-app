@@ -177,9 +177,12 @@ export interface AuditLogParams {
 /**
  * Registra un evento en el log de auditoría
  */
-export async function logAuditEvent(params: AuditLogParams): Promise<void> {
+export async function logAuditEvent(
+	params: AuditLogParams,
+	transaction?: Pick<typeof prisma, 'auditLog'>
+): Promise<void> {
 	try {
-		await prisma.auditLog.create({
+		await (transaction ?? prisma).auditLog.create({
 			data: {
 				idUser: params.userId,
 				idRole: params.roleId,
@@ -191,6 +194,7 @@ export async function logAuditEvent(params: AuditLogParams): Promise<void> {
 			},
 		})
 	} catch (error) {
+		if (transaction) throw error
 		// No lanzar error para no interrumpir el flujo de autenticación
 		// Solo registrar en consola para debugging
 		console.error('Error logging audit event:', error)
