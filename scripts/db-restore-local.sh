@@ -111,6 +111,17 @@ fi
 
 docker compose -f "$COMPOSE_FILE" up -d --wait >/dev/null 2>&1 || fail "Could not start ${CONTAINER_NAME}."
 
+PREVIOUS_DB="${DB_NAME}_previous"
+db_exists() {
+	[ "$(admin_sql "SELECT 1 FROM pg_database WHERE datname = '$1';")" = "1" ]
+}
+# A run interrupted mid-swap leaves the data only under the _previous name:
+# put it back instead of ever dropping it.
+if ! db_exists "$DB_NAME" && db_exists "$PREVIOUS_DB"; then
+	admin_sql "ALTER DATABASE ${PREVIOUS_DB} RENAME TO ${DB_NAME};"
+	ok "Recovered '${DB_NAME}' from an interrupted previous restore."
+fi
+
 info "Creating staging database ${STAGING_DB}..."
 admin_sql "DROP DATABASE IF EXISTS ${STAGING_DB} WITH (FORCE);"
 admin_sql "CREATE DATABASE ${STAGING_DB};"
@@ -132,16 +143,17 @@ echo "$MIGRATE_OUTPUT" | tail -1
 info "Replacing local database with the restored copy..."
 # Rename the current database aside first so it is never dropped before the
 # restored copy has taken its name. Open connections (npm run dev) are closed.
-PREVIOUS_DB="${DB_NAME}_previous"
 admin_sql "DROP DATABASE IF EXISTS ${PREVIOUS_DB} WITH (FORCE);"
-if [ "$(admin_sql "SELECT 1 FROM pg_database WHERE datname = '${DB_NAME}';")" = "1" ]; then
+if db_exists "$DB_NAME"; then
 	admin_sql "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '${DB_NAME}';" >/dev/null
 	admin_sql "ALTER DATABASE ${DB_NAME} RENAME TO ${PREVIOUS_DB};" ||
 		fail "Could not swap databases (is something still connected?). The local database '${DB_NAME}' was not changed."
 fi
 if ! admin_sql "ALTER DATABASE ${STAGING_DB} RENAME TO ${DB_NAME};"; then
-	admin_sql "ALTER DATABASE ${PREVIOUS_DB} RENAME TO ${DB_NAME};" >/dev/null 2>&1 || true
-	fail "Could not swap databases. The local database '${DB_NAME}' was restored to its previous state."
+	if admin_sql "ALTER DATABASE ${PREVIOUS_DB} RENAME TO ${DB_NAME};" >/dev/null 2>&1; then
+		fail "Could not swap databases. The local database '${DB_NAME}' was restored to its previous state."
+	fi
+	fail "Could not swap databases. Your previous data is in '${PREVIOUS_DB}'; the next run puts it back."
 fi
 STAGING_CREATED=false
 admin_sql "DROP DATABASE IF EXISTS ${PREVIOUS_DB} WITH (FORCE);"

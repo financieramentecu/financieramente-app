@@ -7,7 +7,8 @@
 #
 # 1. A truncated backup must fail and leave the local database unchanged,
 #    with no staging database left behind.
-# 2. A valid backup must replace the local database with the backup contents.
+# 2. A swap interrupted after renaming the database aside must be recovered.
+# 3. A valid backup must replace the local database with the backup contents.
 
 set -euo pipefail
 
@@ -66,7 +67,16 @@ AFTER="$(fingerprint)"
 LEFTOVER="$(sql postgres "SELECT count(*) FROM pg_database WHERE datname IN ('${DB_NAME}_restore', '${DB_NAME}_previous');")"
 [ "$LEFTOVER" = "0" ] && pass "no staging database left behind" || fail "staging/previous database left behind"
 
-# --- 2. valid backup replaces the database ------------------------------------
+# --- 2. a swap interrupted after renaming the database aside is recovered -----
+sql postgres "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '${DB_NAME}';" >/dev/null
+sql postgres "ALTER DATABASE ${DB_NAME} RENAME TO ${DB_NAME}_previous;"
+set +e
+OUTPUT="$(bash scripts/db-restore-local.sh --yes "$TRUNCATED_DUMP" 2>&1)"
+set -e
+echo "$OUTPUT" | grep -q "Recovered" && pass "interrupted swap is recovered" || fail "interrupted swap not recovered. Output: $OUTPUT"
+[ "$(fingerprint)" = "$BEFORE" ] && pass "recovered data unchanged" || fail "recovered data changed"
+
+# --- 3. valid backup replaces the database ------------------------------------
 sql "$DB_NAME" "CREATE TABLE restore_test_marker (id int);"
 set +e
 OUTPUT="$(bash scripts/db-restore-local.sh --yes "$VALID_DUMP" 2>&1)"
