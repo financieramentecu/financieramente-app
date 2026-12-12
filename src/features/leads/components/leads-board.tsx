@@ -2,11 +2,12 @@
 
 import { useRef, useState } from 'react'
 import { CreateLeadDialog } from '@/features/leads/components/create-lead-dialog'
-import { RefreshCw } from 'lucide-react'
+import { ChevronDown, RefreshCw } from 'lucide-react'
 import {
 	DndContext,
 	DragOverlay,
-	PointerSensor,
+	MouseSensor,
+	TouchSensor,
 	closestCorners,
 	pointerWithin,
 	useSensor,
@@ -80,7 +81,8 @@ export function LeadsBoard({
 	const [draggingLead, setDraggingLead] = useState<LeadCardType | null>(null)
 	const skipClick = useRef(false)
 	const sensors = useSensors(
-		useSensor(PointerSensor, { activationConstraint: { distance: 6 } })
+		useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+		useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } })
 	)
 
 	function refreshPipeline() {
@@ -180,58 +182,90 @@ export function LeadsBoard({
 	}
 
 	return (
-		<div className="space-y-4">
-			<div className="flex flex-wrap items-end justify-between gap-3">
-				<LeadsBoardFilters
-					value={scopedFilters}
-					origins={origins}
-					onChange={setFilters}
-				/>
-				<div className="ml-3 flex flex-wrap items-center gap-2">
-					{canImportGhl ? (
-						<GhlImportButton
-							onUpdated={() => {
-								setCreationRevision((value) => value + 1)
-								refreshPipeline()
-								onGhlImported?.()
-							}}
-						/>
-					) : null}
-					{canMove ? (
-						<CreateLeadDialog
-							onCreated={() => {
-								setCreationRevision((value) => value + 1)
-								refreshPipeline()
-								toast.success('Lead creado')
-							}}
-						/>
-					) : null}
-					<Button
-						variant="outline"
-						size="sm"
-						onClick={refreshPipeline}
-						disabled={
-							isRefreshing || !hierarchy.ready || hierarchy.noneSelected
-						}
-						aria-label="Actualizar tablero de leads"
-					>
-						<RefreshCw
-							className={cn('size-4', isRefreshing && 'animate-spin')}
-							aria-hidden
-						/>
-						Actualizar
-					</Button>
+		<div
+			role="region"
+			aria-label="Tablero del pipeline"
+			tabIndex={0}
+			className="flex h-full min-h-0 flex-col gap-3 overflow-auto rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 [scrollbar-width:thin] [scrollbar-color:hsl(var(--muted-foreground))_hsl(var(--muted))] [&::-webkit-scrollbar]:size-3 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-muted-foreground/60 [&::-webkit-scrollbar-track]:bg-muted"
+			onKeyDown={(event) => {
+				if (event.target !== event.currentTarget) return
+				if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+				const columns = event.currentTarget.querySelector('[data-pipeline-columns]')
+				const first = columns?.firstElementChild
+				const second = first?.nextElementSibling
+				if (!first || !second) return
+				const step = second.getBoundingClientRect().left - first.getBoundingClientRect().left
+				event.preventDefault()
+				event.currentTarget.scrollBy({
+					left: event.key === 'ArrowLeft' ? -step : step,
+				})
+			}}
+		>
+			<div className="sticky left-0 w-full shrink-0 space-y-3">
+				<div className="flex flex-wrap items-end justify-between gap-3">
+					<LeadsBoardFilters
+						value={scopedFilters}
+						origins={origins}
+						onChange={setFilters}
+					/>
+					<div className="ml-3 flex flex-wrap items-center gap-2">
+						{canImportGhl ? (
+							<GhlImportButton
+								onUpdated={() => {
+									setCreationRevision((value) => value + 1)
+									refreshPipeline()
+									onGhlImported?.()
+								}}
+							/>
+						) : null}
+						{canMove ? (
+							<CreateLeadDialog
+								onCreated={() => {
+									setCreationRevision((value) => value + 1)
+									refreshPipeline()
+									toast.success('Lead creado')
+								}}
+							/>
+						) : null}
+						<Button
+							variant="outline"
+							size="sm"
+							onClick={refreshPipeline}
+							disabled={
+								isRefreshing || !hierarchy.ready || hierarchy.noneSelected
+							}
+							aria-label="Actualizar tablero de leads"
+						>
+							<RefreshCw
+								className={cn('size-4', isRefreshing && 'animate-spin')}
+								aria-hidden
+							/>
+							Actualizar
+						</Button>
+					</div>
 				</div>
+				<details
+					open
+					hidden={!reportsEnabled || !hierarchy.ready || hierarchy.noneSelected}
+					className="group"
+				>
+					<summary className="flex w-fit cursor-pointer list-none items-center gap-1 rounded-sm text-sm font-medium focus-visible:outline-2 [&::-webkit-details-marker]:hidden">
+						<ChevronDown className="size-4 group-open:rotate-180" aria-hidden />
+						Resumen CRM
+					</summary>
+					<div className="mt-2">
+						<CrmSummaryCards
+							enabled={reportsEnabled}
+							paused={!hierarchy.ready || hierarchy.noneSelected}
+							filters={scopedFilters}
+							refreshKey={summaryRevision}
+							onAssociatedOnlyChange={(associatedOnly) =>
+								setFilters((current) => ({ ...current, associatedOnly }))
+							}
+						/>
+					</div>
+				</details>
 			</div>
-			<CrmSummaryCards
-				enabled={reportsEnabled}
-				paused={!hierarchy.ready || hierarchy.noneSelected}
-				filters={scopedFilters}
-				refreshKey={summaryRevision}
-				onAssociatedOnlyChange={(associatedOnly) =>
-					setFilters((current) => ({ ...current, associatedOnly }))
-				}
-			/>
 			{hierarchy.noneSelected ? (
 				<p className="text-sm text-muted-foreground">
 					{CRM_HIERARCHY_EMPTY_MESSAGE}
@@ -239,7 +273,7 @@ export function LeadsBoard({
 			) : (
 				<>
 					{(state.status === 'loading' || state.status === 'idle') && (
-						<div className="flex gap-4 overflow-x-auto pb-4">
+						<div className="flex w-max shrink-0 gap-4">
 							{Array.from({ length: 4 }).map((_, index) => (
 								<LeadFunnelColumnSkeleton key={index} />
 							))}
@@ -250,7 +284,7 @@ export function LeadsBoard({
 							{state.error}
 						</p>
 					)}
-					{state.status === 'success' && canMove && (
+					{state.status === 'success' && (
 						<DndContext
 							sensors={sensors}
 							collisionDetection={kanbanCollision}
@@ -258,35 +292,26 @@ export function LeadsBoard({
 							onDragCancel={finishDrag}
 							onDragEnd={(event) => void handleDragEnd(event)}
 						>
-							<div className="flex gap-4 overflow-x-auto pb-4">
+							<div data-pipeline-columns className="flex min-h-48 w-max grow shrink-0 gap-4">
 								{state.data.map((column) => (
 									<LeadBoardColumn
 										key={column.idLeadFunnelColumn}
 										column={column}
 										onLeadClick={openLead}
+										movable={canMove}
 									/>
 								))}
 							</div>
-							<DragOverlay dropAnimation={null}>
-								{draggingLead ? (
-									<div className="w-72 cursor-grabbing">
-										<LeadCard lead={draggingLead} />
-									</div>
-								) : null}
-							</DragOverlay>
+							{canMove && (
+								<DragOverlay dropAnimation={null}>
+									{draggingLead ? (
+										<div className="w-72 cursor-grabbing">
+											<LeadCard lead={draggingLead} />
+										</div>
+									) : null}
+								</DragOverlay>
+							)}
 						</DndContext>
-					)}
-					{state.status === 'success' && !canMove && (
-						<div className="flex gap-4 overflow-x-auto pb-4">
-							{state.data.map((column) => (
-								<LeadBoardColumn
-									key={column.idLeadFunnelColumn}
-									column={column}
-									onLeadClick={openLead}
-									movable={false}
-								/>
-							))}
-						</div>
 					)}
 				</>
 			)}

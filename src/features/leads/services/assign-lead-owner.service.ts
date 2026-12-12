@@ -59,7 +59,7 @@ export async function assignLeadOwner(
 		await logAuditEvent({
 			...ctx,
 			action: AuditAction.LEAD_OWNER_ASSIGNED,
-			details: `Money Strategy ${result.ownerName} (idUser: ${idUser}) asignado a los leads ${result.assignedLeadIds.join(', ')}`,
+			details: `Money Strategist ${result.ownerName} (idUser: ${idUser}) asignado a los leads ${result.assignedLeadIds.join(', ')}`,
 		})
 		return result
 	} catch (cause) {

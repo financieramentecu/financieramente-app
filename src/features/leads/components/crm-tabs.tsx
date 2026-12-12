@@ -56,8 +56,8 @@ export function CrmTabs({ ghlImportEnabled = false }: { ghlImportEnabled?: boole
 
 	return (
 		<CrmHierarchyShell>
-			<Tabs value={activeTab} onValueChange={(value) => setSelectedTab(value as CrmTabId)} className="space-y-4">
-				<TabsList>
+			<Tabs value={activeTab} onValueChange={(value) => setSelectedTab(value as CrmTabId)} className="flex min-h-0 flex-1 flex-col">
+				<TabsList className="max-w-full shrink-0 overflow-x-auto">
 					{tabs.map((tab) => (
 						<TabsTrigger key={tab.id} value={tab.id} disabled={!tab.enabled}>
 							{tab.label}
@@ -65,7 +65,12 @@ export function CrmTabs({ ghlImportEnabled = false }: { ghlImportEnabled?: boole
 						</TabsTrigger>
 					))}
 				</TabsList>
-				<TabsContent value="pipeline" forceMount hidden={activeTab !== 'pipeline'}>
+				<TabsContent
+					value="pipeline"
+					forceMount
+					hidden={activeTab !== 'pipeline'}
+					className="min-h-0 flex-1"
+				>
 					{visitedTabs.includes('pipeline') && (
 						<LeadsBoard
 							canMove={canManage}
@@ -74,7 +79,7 @@ export function CrmTabs({ ghlImportEnabled = false }: { ghlImportEnabled?: boole
 						/>
 					)}
 				</TabsContent>
-				<TabsContent value="leads" forceMount hidden={activeTab !== 'leads'}>
+				<TabsContent value="leads" forceMount hidden={activeTab !== 'leads'} className="min-h-0 flex-1 overflow-auto">
 					{visitedTabs.includes('leads') && (
 						<LeadsTable
 							refreshKey={ghlRevision}
@@ -86,7 +91,7 @@ export function CrmTabs({ ghlImportEnabled = false }: { ghlImportEnabled?: boole
 						/>
 					)}
 				</TabsContent>
-				<TabsContent value="activities" forceMount hidden={activeTab !== 'activities'}>
+				<TabsContent value="activities" forceMount hidden={activeTab !== 'activities'} className="min-h-0 flex-1 overflow-auto">
 					{visitedTabs.includes('activities') && (
 						<ActivitiesAgenda
 							canMove={canManage}
@@ -103,7 +108,7 @@ export function CrmTabs({ ghlImportEnabled = false }: { ghlImportEnabled?: boole
 						/>
 					)}
 				</TabsContent>
-				<TabsContent value="reports" forceMount hidden={activeTab !== 'reports'}>
+				<TabsContent value="reports" forceMount hidden={activeTab !== 'reports'} className="min-h-0 flex-1 overflow-auto">
 					{visitedTabs.includes('reports') && <CrmReports canExport={canExport} />}
 				</TabsContent>
 			</Tabs>

@@ -98,12 +98,12 @@ describe('describeTimelineEntry', () => {
 			})
 		).toMatchObject({
 			detail: 'Quedó relacionado con Danna Guzman. El ingreso es por Money Strategy.',
-			meta: 'Mismo Money Strategy · Validado en el CRM',
+			meta: 'Mismo Money Strategist · Validado en el CRM',
 			actor: 'Ana',
 		})
 	})
 
-	it('describes a Money Strategy change and marks a system assignment', () => {
+	it('describes a Money Strategist change and marks a system assignment', () => {
 		expect(
 			describeTimelineEntry({
 				kind: 'lead_change',
@@ -116,8 +116,8 @@ describe('describeTimelineEntry', () => {
 				toLabel: 'Laura Gomez',
 			})
 		).toEqual({
-			title: 'Cambio de Money Strategy',
-			detail: 'Sin Money Strategy → Laura Gomez',
+			title: 'Cambio de Money Strategist',
+			detail: 'Sin Money Strategist → Laura Gomez',
 			actor: 'Sistema',
 		})
 		expect(

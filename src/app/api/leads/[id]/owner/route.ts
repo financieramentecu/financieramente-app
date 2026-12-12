@@ -23,7 +23,7 @@ export async function PATCH(request: Request, context: RouteContext) {
 		const guard = await requireCrmActor('leads_module', { manage: true })
 		if (!guard.ok) return guard.response
 		if (!(await actorLeadsMoneyStrategies(guard.actor))) {
-			return error('Sin permisos para asignar un Money Strategy', 403)
+			return error('Sin permisos para asignar un Money Strategist', 403)
 		}
 		const idLead = parsePositiveId((await context.params).id)
 		if (!idLead) return error('Identificador de lead inválido', 400)
@@ -33,7 +33,7 @@ export async function PATCH(request: Request, context: RouteContext) {
 		if (!input.success)
 			return error(input.error.issues[0]?.message ?? 'Datos inválidos', 400)
 		if (!canAssignWithinScope(guard.actor, input.data.idUser)) {
-			return error('Sin permisos para asignar este Money Strategy', 403)
+			return error('Sin permisos para asignar este Money Strategist', 403)
 		}
 		const result = await assignLeadOwner(
 			idLead,

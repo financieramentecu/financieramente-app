@@ -33,12 +33,10 @@ export default async function CrmPage() {
 	}
 
 	return (
-		<DashboardLayout currentPage="CRM" breadcrumbs={[]}>
-			<div className="space-y-6">
-				<Suspense fallback={null}>
-					<CrmTabs ghlImportEnabled={isGhlImportEnabled()} />
-				</Suspense>
-			</div>
+		<DashboardLayout currentPage="CRM" breadcrumbs={[]} contentClassName="flex-1">
+			<Suspense fallback={null}>
+				<CrmTabs ghlImportEnabled={isGhlImportEnabled()} />
+			</Suspense>
 		</DashboardLayout>
 	)
 }

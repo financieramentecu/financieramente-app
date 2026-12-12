@@ -13,7 +13,7 @@ export interface LeadChangeInput {
 	changedAt: Date
 }
 
-const UNASSIGNED_OWNER = 'Sin Money Strategy'
+const UNASSIGNED_OWNER = 'Sin Money Strategist'
 
 function personName(user: { name: string; lastName: string | null } | null | undefined): string | null {
 	if (!user) return null
@@ -22,7 +22,7 @@ function personName(user: { name: string; lastName: string | null } | null | und
 }
 
 /**
- * Appends Money Strategy and origin changes for the CRM timeline.
+ * Appends Money Strategist and origin changes for the CRM timeline.
  * A failure never blocks the assignment that already happened.
  */
 export async function recordLeadChanges(rows: LeadChangeInput[]): Promise<void> {
@@ -61,7 +61,7 @@ export async function recordLeadChanges(rows: LeadChangeInput[]): Promise<void> 
 	}
 }
 
-/** Records one Money Strategy change. Skips a no-op where the owner stays the same. */
+/** Records one Money Strategist change. Skips a no-op where the owner stays the same. */
 export async function recordOwnerChange(input: {
 	idLead: number
 	fromUserId: number | null

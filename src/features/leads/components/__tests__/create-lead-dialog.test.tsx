@@ -89,7 +89,7 @@ describe('CreateLeadDialog', () => {
 			'María'
 		)
 		expect(
-			screen.queryByRole('combobox', { name: 'Money Strategy' })
+			screen.queryByRole('combobox', { name: 'Money Strategist' })
 		).not.toBeInTheDocument()
 		await user.click(screen.getByRole('button', { name: 'Crear lead' }))
 		await waitFor(() =>
@@ -117,7 +117,7 @@ describe('CreateLeadDialog', () => {
 		render(<CreateLeadDialog onCreated={vi.fn()} />)
 		const user = await fill()
 		await user.selectOptions(
-			screen.getByRole('combobox', { name: 'Money Strategy' }),
+			screen.getByRole('combobox', { name: 'Money Strategist' }),
 			'2'
 		)
 		await user.click(screen.getByRole('button', { name: 'Crear lead' }))

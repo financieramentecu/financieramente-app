@@ -94,7 +94,7 @@ export function LeadRelationPanel({ idLead, relations, canManage, onRelated }: L
 			{canManage && !alreadyLinked ? (
 				<div className="space-y-2">
 					<p className="text-xs text-muted-foreground">
-						Si los datos no coinciden, relaciónalo con el lead de la misma persona. El origen es opcional. El Money Strategy queda igual y el ingreso se ve en el historial. Al convertir, el cliente se busca por documento y queda una sola ficha.
+						Si los datos no coinciden, relaciónalo con el lead de la misma persona. El origen es opcional. El Money Strategist queda igual y el ingreso se ve en el historial. Al convertir, el cliente se busca por documento y queda una sola ficha.
 					</p>
 					<label className="flex flex-col gap-1 text-xs font-medium text-slate-600 dark:text-slate-300">
 						Origen del sistema (opcional)

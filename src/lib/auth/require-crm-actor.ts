@@ -23,7 +23,7 @@ export interface CrmActor {
 	/** Effective grant: read other branches' lead states and CRM reports. */
 	canViewOthersCrm: boolean
 	canManage: boolean
-	/** `leads.reasignar_estrategia`: may change any lead's Money Strategy. */
+	/** `leads.reasignar_estrategia`: may change any lead's Money Strategist. */
 	canReassignAnyStrategy?: boolean
 	/** `leads.exportar`: may download the lead table and CRM reports. */
 	canExport?: boolean

@@ -13,7 +13,7 @@ const LOADING: AsyncState<HierarchyAdvisor[]> = {
 
 export interface HierarchyAdvisorAccess {
 	state: AsyncState<HierarchyAdvisor[]>
-	/** Admin or a leader of other Money Strategies. */
+	/** Admin or a leader of other Money Strategists. */
 	canLead: boolean
 }
 

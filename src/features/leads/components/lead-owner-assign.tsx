@@ -54,19 +54,19 @@ export function LeadOwnerAssign({
 
 	return (
 		<div className="space-y-2 rounded-md border border-border p-3">
-			<p className="text-sm font-medium">Money Strategy</p>
+			<p className="text-sm font-medium">Money Strategist</p>
 			<p className="text-sm text-slate-600 dark:text-slate-300">
-				{ownerName ?? 'Sin Money Strategy'}
+				{ownerName ?? 'Sin Money Strategist'}
 			</p>
 			<p className="text-xs text-muted-foreground">
-				Si hay otros leads de la misma persona, también quedan con este Money Strategy.
+				Si hay otros leads de la misma persona, también quedan con este Money Strategist.
 			</p>
 			<label className="flex flex-col gap-1 text-xs font-medium text-slate-600 dark:text-slate-300">
-				Money Strategy disponibles
+				Money Strategist disponibles
 				<SingleSelect
-					ariaLabel="Money Strategy disponibles"
-					searchLabel="Buscar Money Strategy"
-					placeholder="Selecciona un Money Strategy"
+					ariaLabel="Money Strategist disponibles"
+					searchLabel="Buscar Money Strategist"
+					placeholder="Selecciona un Money Strategist"
 					options={visibleOptions.map((advisor) => ({
 						value: String(advisor.idUser),
 						label: advisor.name,
@@ -82,7 +82,7 @@ export function LeadOwnerAssign({
 				disabled={!selectedId || pending}
 				onClick={() => void handleAssign()}
 			>
-				{pending ? 'Asignando…' : 'Asignar Money Strategy'}
+				{pending ? 'Asignando…' : 'Asignar Money Strategist'}
 			</Button>
 			{advisorsError ? (
 				<p role="alert" className="text-sm text-destructive">

@@ -60,13 +60,13 @@ describe('LeadsBoardFilters', () => {
 		render(
 			<LeadsBoardFilters
 				value={defaults}
-				origins={[{ idClientOrigin: 4, name: 'Money Strategy' }]}
+				origins={[{ idClientOrigin: 4, name: 'Money Strategist' }]}
 				onChange={onChange}
 			/>
 		)
 
 		fireEvent.click(screen.getByRole('combobox', { name: 'Origen del lead' }))
-		fireEvent.click(screen.getByRole('option', { name: 'Money Strategy' }))
+		fireEvent.click(screen.getByRole('option', { name: 'Money Strategist' }))
 
 		expect(onChange).toHaveBeenCalledWith(
 			expect.objectContaining({
