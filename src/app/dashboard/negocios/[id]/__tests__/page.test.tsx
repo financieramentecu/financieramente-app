@@ -186,3 +186,61 @@ describe('DetalleNegocioPage — CONSULTOR read-only actions', () => {
 		)
 	})
 })
+
+describe('DetalleNegocioPage — policyholder (COM-258)', () => {
+	beforeEach(() => {
+		vi.clearAllMocks()
+		vi.mocked(getBusinessById).mockResolvedValue({} as never)
+		vi.mocked(getCurrentUserByEmail).mockResolvedValue(
+			currentUserWithRole(UserRole.ADMIN) as never
+		)
+	})
+
+	async function renderPage() {
+		const page = await DetalleNegocioPage({
+			params: Promise.resolve({ id: '42' }),
+			searchParams: Promise.resolve({}),
+		})
+		render(page)
+	}
+
+	it('shows the policyholder data apart from the client when they are different people', async () => {
+		vi.mocked(prismaBusinessToEntity).mockReturnValue({
+			...baseBusiness,
+			status: BUSINESS_STATUS.FONDEADO,
+			clientIsPolicyholder: false,
+			policyholder: {
+				id: 3,
+				name: 'Leidi Astrid',
+				lastName: 'Barrios Martinez',
+				typeIdentity: 'CC',
+				identityNumber: '52838105',
+				email: 'tomador@correo.com',
+				phone: '3109876543',
+				documentTypeName: 'Cédula de ciudadanía',
+			},
+		} as never)
+
+		await renderPage()
+
+		expect(screen.getByRole('heading', { name: 'Cliente' })).toBeInTheDocument()
+		expect(screen.getByRole('heading', { name: 'Tomador' })).toBeInTheDocument()
+		expect(screen.getByText('Cliente Test')).toBeInTheDocument()
+		expect(screen.getByText('Leidi Astrid Barrios Martinez')).toBeInTheDocument()
+		expect(screen.getByText('Cédula de ciudadanía 52838105')).toBeInTheDocument()
+		expect(screen.getByText('tomador@correo.com')).toBeInTheDocument()
+		expect(screen.getByText('3109876543')).toBeInTheDocument()
+	})
+
+	it('says the client is the policyholder when they are the same person', async () => {
+		vi.mocked(prismaBusinessToEntity).mockReturnValue({
+			...baseBusiness,
+			clientIsPolicyholder: true,
+			policyholder: null,
+		} as never)
+
+		await renderPage()
+
+		expect(screen.getByText('El cliente es el mismo tomador.')).toBeInTheDocument()
+	})
+})

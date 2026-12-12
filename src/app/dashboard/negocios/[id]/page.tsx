@@ -9,6 +9,7 @@ import { BusinessNovedadBadge } from '@/features/negocios/components/ui/Business
 import { NovedadActionButton } from '@/features/negocios/components/ui/NovedadActionButton'
 import { NovedadManageTrigger } from '@/features/negocios/components/ui/NovedadManageTrigger'
 import { UserAvatar } from '@/features/negocios/components/ui/UserAvatar'
+import { PolicyholderSection } from '@/features/negocios/components/ui/PolicyholderSection'
 import { formatCurrency } from '@/features/admin/currencies/lib/currency-formatters'
 import { Calendar, Phone, Mail, Building2, FileText, Clock, Layers, Edit } from 'lucide-react'
 import { formatDateBogota } from '@/features/shared/lib/format-date'
@@ -204,6 +205,11 @@ export default async function DetalleNegocioPage({ params, searchParams }: PageP
 						</div>
 					</section>
 				</div>
+
+				<PolicyholderSection
+					clientIsPolicyholder={business.clientIsPolicyholder}
+					policyholder={business.policyholder}
+				/>
 
 				{/* Información del Producto */}
 				<section className="space-y-4">

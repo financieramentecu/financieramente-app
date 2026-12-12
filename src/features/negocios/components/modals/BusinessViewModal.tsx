@@ -21,6 +21,7 @@ import { BusinessNovedadBadge } from '../ui/BusinessNovedadBadge'
 import { NovedadActionButton } from '../ui/NovedadActionButton'
 import { NovedadManageTrigger } from '../ui/NovedadManageTrigger'
 import { UserAvatar } from '../ui/UserAvatar'
+import { PolicyholderSection } from '../ui/PolicyholderSection'
 import { formatCurrency } from '@/features/admin/currencies/lib/currency-formatters'
 import { Calendar, Phone, Mail, Building2, FileText, Clock, Layers } from 'lucide-react'
 import {
@@ -248,6 +249,12 @@ export function BusinessViewModal({
 						</div>
 					</div>
 				</section>
+
+				<PolicyholderSection
+					clientIsPolicyholder={business.clientIsPolicyholder}
+					policyholder={business.policyholder}
+					variant="modal"
+				/>
 
 				{/* Información del Producto */}
 				<section className="space-y-3">
